@@ -1,0 +1,39 @@
+<% assignment = local_assigns[:assignment] %>
+<% queue_context = assignment.present? %>
+<% summary = review_summary %>
+<article class="panel submission-review-card review-summary-card">
+  <div class="submission-card-main">
+    <div>
+      <div class="pill-row">
+        <span class="pill"><%= summary.proposal.track&.name || "No track" %></span>
+        <span class="pill"><%= summary.proposal.session_format&.display_name || "No format" %></span>
+        <span class="pill <%= "danger" if summary.signal == :split %> <%= "amber" if summary.signal.in?(%i[mixed conflict]) %>"><%= summary.signal_label %></span>
+        <% if assignment %><span class="pill <%= "danger" if assignment.status == "conflicted" %>">Yours: <%= assignment.status.humanize %></span><% if assignment.edited_review_pending? %><span class="pill amber">Edited, not submitted</span><% elsif assignment.unsubmitted_review? %><span class="pill amber">Draft not submitted</span><% end %><% end %>
+      </div>
+      <h3><%= summary.proposal.title %></h3>
+      <p class="hint"><strong><%= summary.assigned_count %></strong> assigned · <strong><%= summary.submitted_count %></strong> submitted · <strong><%= summary.in_progress_count %></strong> in progress · <strong><%= summary.waiting_count %></strong> waiting<% if summary.conflict_count.positive? %> · <strong><%= summary.conflict_count %></strong> conflicted<% end %></p>
+    </div>
+    <div class="coverage-number"><strong><%= summary.completion_percentage %>%</strong><span><%= summary.submitted_count %>/<%= summary.actionable_count %> reviews</span></div>
+  </div>
+
+  <div class="progress-track" role="progressbar" aria-label="<%= summary.proposal.title %> review completion" aria-valuenow="<%= summary.completion_percentage %>" aria-valuemin="0" aria-valuemax="100"><span style="width: <%= summary.completion_percentage %>%"></span></div>
+
+  <dl class="review-summary-details">
+    <div><dt>Recommendations</dt><dd><%= summary.recommendation_mix %></dd></div>
+    <div><dt>Review average</dt><dd><%= summary.average_score ? number_with_precision(summary.average_score, precision: 1) : "—" %><% if summary.review_average_range %> <span class="hint">(<%= summary.review_average_range %> range)</span><% end %></dd></div>
+    <div><dt>Criterion scores</dt><dd><% if summary.criterion_scores.any? %><%= summary.criterion_scores.map { |criterion, range| "#{criterion}: #{range}" }.join(" · ") %><% else %>—<% end %></dd></div>
+  </dl>
+
+  <div class="review-summary-actions">
+    <%= link_to "Compare submitted reviews", review_administration_submission_path(summary.proposal), class: "button" %>
+    <% if queue_context && assignment.status.in?(%w[assigned in_progress]) %>
+      <%= link_to assignment.status == "assigned" ? "Start review" : "Continue review", reviewer_assignment_path(assignment), class: "button blue" %>
+    <% elsif queue_context && assignment.status == "submitted" %>
+      <% if organizer? %>
+        <%= link_to "Edit submitted rating", reviewer_assignment_path(assignment), class: "button blue" %>
+      <% else %>
+        <%= button_to "Edit submitted review", reopen_reviewer_assignment_review_path(assignment), method: :patch, class: "button blue" %>
+      <% end %>
+    <% end %>
+  </div>
+</article>

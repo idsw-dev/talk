@@ -1,0 +1,107 @@
+<% page_title(@proposal.title) %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Proposal detail</p>
+        <h1><%= @proposal.title %></h1>
+      </div>
+      <% if @filter_params %>
+        <%= link_to "Back to talk decisions", organizer_talk_decisions_path(@filter_params), class: "button blue" %>
+      <% else %>
+        <%= link_to "Back to submissions", organizer_submissions_path, class: "button blue" %>
+      <% end %>
+    </div>
+
+    <div class="grid two">
+      <article class="panel">
+        <h3>Proposal</h3>
+        <% if @proposal.decision == "rejected" && (accepted_talks = @proposal.author_accepted_submissions.to_a).any? %>
+          <%= render "organizer/talk_decisions/accepted_author", references: accepted_talks.map { |talk| [talk.id, talk] } %>
+        <% end %>
+        <% if @proposal.invitation_response_label.present? %>
+          <p><strong>Speaker response:</strong> <%= @proposal.invitation_response_label %></p>
+        <% end %>
+        <p><strong>Status:</strong> <span class="pill"><%= @proposal.status %></span></p>
+        <p><strong>Track:</strong> <%= @proposal.track&.name || "Not set" %></p>
+        <p><strong>Format:</strong> <%= @proposal.session_format&.display_name || "Not set" %></p>
+        <p><strong>Level:</strong> <%= @proposal.audience_level&.name || "Not set" %></p>
+        <h3>Abstract</h3>
+        <%= simple_format(@proposal.abstract.presence || "No abstract.") %>
+        <h3>Excerpt summary</h3>
+        <p><%= @proposal.excerpt_summary.presence || "No excerpt summary." %></p>
+        <h3>Audience</h3>
+        <%= simple_format(@proposal.audience.presence || "No audience notes.") %>
+        <h3>Key takeaways</h3>
+        <%= simple_format(@proposal.key_takeaways.presence || "No takeaways.") %>
+      </article>
+
+      <article class="panel">
+        <h3>Speaker profile</h3>
+        <p><strong>Name:</strong> <%= @proposal.speaker_profile.name %></p>
+        <p><strong>Email:</strong> <%= @proposal.speaker_profile.user.email %></p>
+        <p><strong>Affiliation:</strong> <%= @proposal.speaker_profile.affiliation %></p>
+        <p><strong>Location:</strong> <%= @proposal.speaker_profile.location %></p>
+        <p><strong>Bio:</strong></p>
+        <%= simple_format(@proposal.speaker_profile.bio.presence || "No bio.") %>
+      </article>
+    </div>
+
+    <div class="grid">
+      <% if @proposal.proposal_links.any? %>
+        <article class="panel">
+          <h3>Supporting links</h3>
+          <% @proposal.proposal_links.each do |link| %>
+            <p><%= link_to link.label.presence || link.url, link.url %></p>
+          <% end %>
+        </article>
+      <% end %>
+
+      <% if @proposal.proposal_tags.any? %>
+        <article class="panel">
+          <h3>Tags</h3>
+          <div class="pill-row"><% @proposal.proposal_tags.each do |tag| %><span class="pill"><%= tag.name %></span><% end %></div>
+        </article>
+      <% end %>
+
+      <% if @proposal.co_speakers.any? %>
+        <article class="panel">
+          <h3>Co-speakers</h3>
+          <% @proposal.co_speakers.each do |speaker| %>
+            <p><strong><%= speaker.name %></strong><br><span class="muted"><%= speaker.email %> <%= speaker.affiliation %></span></p>
+          <% end %>
+        </article>
+      <% end %>
+
+      <% if @proposal.proposal_answers.any? %>
+        <article class="panel">
+          <h3>Custom answers</h3>
+          <% @proposal.proposal_answers.each do |answer| %>
+            <p><strong><%= answer.custom_question.label %></strong><br><span class="muted"><%= Array(answer.value).join(", ") %></span></p>
+          <% end %>
+        </article>
+      <% end %>
+
+      <article class="panel">
+        <div class="section-minihead">
+          <h3>Recent audit events</h3>
+          <%= link_to "View all", organizer_audit_events_path(target_type: "Proposal"), class: "button blue" %>
+        </div>
+        <% if @audit_events.any? %>
+          <% @audit_events.each do |event| %>
+            <div class="list-row">
+              <div>
+                <strong><%= event.action %></strong>
+                <p class="muted"><%= l(event.created_at, format: :short) %> / <%= event.actor_type || "system" %>#<%= event.actor_id || "-" %></p>
+              </div>
+              <% if event.snapshot_truncated? %><span class="pill amber">truncated</span><% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="muted">No proposal audit events recorded yet.</p>
+        <% end %>
+      </article>
+    </div>
+  </div>
+</section>

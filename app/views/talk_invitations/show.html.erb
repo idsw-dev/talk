@@ -1,0 +1,19 @@
+<% page_title("Invitation response") %>
+<section class="band"><div class="shell narrow"><article class="panel invitation-panel">
+  <% if @invitation.response_label.present? %>
+    <p class="eyebrow">Speaker response</p>
+    <h1><%= @invitation.response_label %></h1>
+    <p>Your response for <strong><%= @invitation.proposal.title %></strong> has been recorded.</p>
+    <p class="hint">This response is final.</p>
+    <%= link_to "Your proposals", speaker_dashboard_path, class: "button blue" if current_user&.id == @invitation.proposal.speaker_profile.user_id %>
+  <% else %>
+    <p class="eyebrow">Speaker invitation</p>
+    <h1>Confirm participation</h1>
+    <p>Will you present <strong><%= @invitation.proposal.title %></strong> at <%= @invitation.proposal.conference.name %>?</p>
+    <p class="hint">This invitation expires <%= invitation_deadline(@invitation) %>. Choose one final response.</p>
+    <div class="invitation-choices">
+      <%= button_to "Confirm participation", talk_invitation_path(params[:token]), method: :post, params: { response: "accepted" }, class: "button blue" %>
+      <%= button_to "Reject invitation", talk_invitation_path(params[:token]), method: :post, params: { response: "rejected" }, class: "button secondary" %>
+    </div>
+  <% end %>
+</article></div></section>

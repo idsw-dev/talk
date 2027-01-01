@@ -1,0 +1,75 @@
+<% page_title("Email Outbox") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer</p>
+        <h1>Email outbox</h1>
+      </div>
+      <%= link_to "Setup", edit_organizer_setup_path, class: "button blue" %>
+    </div>
+
+    <%= form_with url: organizer_email_deliveries_path, method: :get, class: "form-panel" do |form| %>
+      <div class="grid two">
+        <div class="field">
+          <%= form.label :status %>
+          <%= form.select :status, options_for_select([["Any", ""], ["Pending", "pending"], ["Sent", "sent"], ["Failed", "failed"], ["Skipped", "skipped"]], params[:status]) %>
+        </div>
+      </div>
+      <%= form.submit "Filter" %>
+    <% end %>
+
+    <% if @deliveries.any? %>
+      <div class="table-scroll"><table class="table delivery-table">
+        <thead>
+          <tr>
+            <th>Created</th>
+            <th>Recipient</th>
+            <th>Template</th>
+            <th>Status</th>
+            <th>Body snapshot</th>
+            <th>Retry</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @deliveries.each do |delivery| %>
+            <tr>
+              <td data-label="Created"><%= l(delivery.created_at, format: :short) %></td>
+              <td data-label="Recipient"><%= delivery.recipient_email %></td>
+              <td data-label="Template">
+                <%= delivery.template_key %>
+                <% if delivery.retry_of %><p class="hint">Retry of #<%= delivery.retry_of_id %></p><% end %>
+              </td>
+              <td data-label="Status">
+                <span class="pill <%= "danger" if delivery.failed? %>"><%= delivery.status %></span>
+                <% if delivery.error_message.present? %><p class="hint"><%= delivery.error_message %></p><% end %>
+                <% if delivery.status != "sent" && delivery.root_delivery.provider_accepted_at? %>
+                  <p class="hint">The provider accepted this email. Sent status will be restored without another send.</p>
+                <% elsif delivery.status != "sent" %>
+                  <% references = delivery.accepted_submission_references %>
+                  <% if references.any? %>
+                    <%= render "organizer/talk_decisions/accepted_author", references: references %>
+                    <% if delivery.status == "pending" %><p class="hint">Pending check: rejection email will be skipped before dispatch.</p><% end %>
+                  <% elsif delivery.status == "pending" && (reason = delivery.rejection_skip_reason) %>
+                    <p class="hint">Pending check: <%= reason %>. Email will be skipped before dispatch.</p>
+                  <% end %>
+                <% end %>
+              </td>
+              <td data-label="Body snapshot"><pre class="email-preview"><%= email_body_preview(delivery) %></pre></td>
+              <td data-label="Retry">
+                <% if delivery.failed? %>
+                  <%= button_to "Retry", retry_organizer_email_delivery_path(delivery), method: :post, class: "button" %>
+                <% else %>
+                  <span class="muted">-</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% else %>
+      <div class="empty">No email deliveries match this filter.</div>
+    <% end %>
+  </div>
+</section>

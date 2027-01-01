@@ -1,0 +1,106 @@
+<% page_title(@proposal.title) %>
+
+<main class="band review-admin-page">
+  <div class="shell">
+    <div class="section-head submission-detail-head">
+      <div>
+        <p class="eyebrow">Review comparison</p>
+        <h1><%= @proposal.title %></h1>
+        <div class="pill-row"><span class="pill"><%= @proposal.track&.name || "No track" %></span><span class="pill"><%= @proposal.session_format&.display_name || "No format" %></span><span class="pill"><%= @proposal.audience_level&.name || "No level" %></span></div>
+      </div>
+      <%= link_to "Back to submissions", review_administration_submissions_path, class: "button blue" %>
+    </div>
+
+    <%= render "shared/blind_review_status", blind_review_enabled: @blind_review_enabled %>
+
+    <% if @my_assignment&.edited_review_pending? %>
+      <aside class="review-state conflict unsubmitted-review-warning" aria-labelledby="my-review-warning">
+        <div><p class="eyebrow">Action needed</p><h2 id="my-review-warning">Your edited review is not submitted</h2><p>You reopened your review. Your scores are not in the comparison below until you submit the review again.</p></div>
+        <%= link_to "Submit your review", reviewer_assignment_path(@my_assignment), class: "button blue" %>
+      </aside>
+    <% elsif @my_assignment&.unsubmitted_review? %>
+      <aside class="review-state unsubmitted-review-warning" aria-labelledby="my-review-warning">
+        <div><p class="eyebrow">Action needed</p><h2 id="my-review-warning">Your review is a draft</h2><p>Your draft scores are not in the comparison below until you submit the review.</p></div>
+        <%= link_to "Submit your review", reviewer_assignment_path(@my_assignment), class: "button blue" %>
+      </aside>
+    <% end %>
+    <% other_edited = @edited_assignments - [ @my_assignment ] %>
+    <% if other_edited.any? %>
+      <p class="field-warning"><%= pluralize(other_edited.size, "reviewer") %> edited a submitted review and did not submit it again. Those scores are not in the comparison until they submit.</p>
+    <% end %>
+
+    <% if @review_signal == :split %>
+      <aside class="review-state conflict" aria-labelledby="review-conflict-title">
+        <div><p class="eyebrow">Committee attention</p><h2 id="review-conflict-title">Recommendations are split</h2><p>At least one reviewer leans positive and another leans negative. Compare the criteria and shared comments before deciding.</p></div>
+        <% if @score_spread.positive? %><strong><%= number_with_precision(@score_spread, precision: 1) %><span>point score spread</span></strong><% end %>
+      </aside>
+    <% elsif @review_signal == :mixed %>
+      <aside class="review-state mixed"><div><p class="eyebrow">Mixed signal</p><h2>Reviewers chose different recommendations</h2><p>The difference is not a direct positive-versus-negative split, but it may still need discussion.</p></div></aside>
+    <% elsif @review_signal == :none %>
+      <aside class="review-state empty-state"><div><p class="eyebrow">Awaiting reviews</p><h2>No submitted reviews yet</h2><p>Scores will appear here as reviewers submit complete rubrics.</p></div></aside>
+    <% end %>
+
+    <section class="panel proposal-review-content" aria-labelledby="proposal-content-heading">
+      <div class="panel-heading"><div><p class="eyebrow"><%= @blind_review_enabled ? "Blind-review content" : "Submission content" %></p><h2 id="proposal-content-heading">Submission</h2></div></div>
+      <div class="content-grid">
+        <div><h3>Abstract</h3><%= simple_format(@proposal.abstract.presence || "No abstract provided.") %></div>
+        <div><h3>Audience</h3><%= simple_format(@proposal.audience.presence || "No audience notes provided.") %><h3>Key takeaways</h3><%= simple_format(@proposal.key_takeaways.presence || "No takeaways provided.") %></div>
+      </div>
+      <% if @reviewer_answers.any? %>
+        <div class="reviewer-visible-answers"><% @reviewer_answers.each do |answer| %><p><strong><%= answer.custom_question.label %></strong><br><%= Array(answer.value).join(", ") %></p><% end %></div>
+      <% end %>
+    </section>
+
+    <%= render "shared/speaker_identity", proposal: @proposal unless @blind_review_enabled %>
+
+    <section class="panel score-comparison" aria-labelledby="score-comparison-heading">
+      <div class="panel-heading">
+        <div><p class="eyebrow">Submitted rubric scores</p><h2 id="score-comparison-heading">Reviewer comparison</h2></div>
+        <span class="pill"><%= @submitted_reviews.size %>/<%= @assignments.count { |assignment| assignment.status != "conflicted" } %> complete</span>
+      </div>
+      <div class="comparison-table-wrap" tabindex="0" aria-label="Scrollable reviewer score comparison">
+        <table class="table comparison-table">
+          <thead><tr><th>Reviewer</th><% @criteria.each do |criterion| %><th><%= criterion.name %></th><% end %><th>Average</th><th>Recommendation</th></tr></thead>
+          <tbody>
+            <% @assignments.each do |assignment| %>
+              <% review = assignment.review if assignment.status == "submitted" %>
+              <tr>
+                <th scope="row"><%= assignment.reviewer.email %><br><span class="pill <%= "danger" if assignment.status == "conflicted" %>"><%= assignment.status.humanize %></span><% if assignment.edited_review_pending? %> <span class="pill amber">Edited, not submitted</span><% end %></th>
+                <% @criteria.each do |criterion| %>
+                  <% score = review&.review_scores&.find { |item| item.rubric_criterion_id == criterion.id } %>
+                  <td><% if score %><strong><%= score.rubric_level.score %></strong><br><span class="hint"><%= score.rubric_level.label %></span><% else %><span class="not-available" aria-label="No submitted score">—</span><% end %></td>
+                <% end %>
+                <td><%= review ? number_with_precision(review.average_score, precision: 1) : "—" %></td>
+                <td><%= review&.recommendation&.humanize || "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint comparison-note">Draft scores and private notes are never shown. A dash means the reviewer has not submitted a score.</p>
+    </section>
+
+    <section class="panel committee-comments" aria-labelledby="committee-comments-heading">
+      <div class="panel-heading"><div><p class="eyebrow">From submitted reviews</p><h2 id="committee-comments-heading">Committee-visible comments</h2></div></div>
+      <% comments = @submitted_reviews.select { |review| review.committee_comments.present? } %>
+      <% if comments.any? %>
+        <% comments.each do |review| %><article class="comment"><div class="comment-meta"><strong><%= review.reviewer.email %></strong><span><%= review.recommendation.humanize %> · score <%= number_with_precision(review.average_score, precision: 1) %></span></div><%= simple_format(review.committee_comments) %></article><% end %>
+      <% else %>
+        <p class="muted">No submitted review includes a committee-visible comment.</p>
+      <% end %>
+    </section>
+
+    <section id="shared-discussion" class="panel shared-discussion" aria-labelledby="shared-discussion-heading">
+      <div class="panel-heading"><div><p class="eyebrow">Visible to review participants</p><h2 id="shared-discussion-heading">Shared discussion</h2></div><span class="pill"><%= pluralize(@comments.size, "comment") %></span></div>
+      <% if @comments.any? %>
+        <div class="comment-thread"><% @comments.each do |comment| %><article class="comment"><div class="comment-meta"><strong><%= comment.author.email %></strong><time datetime="<%= comment.created_at.iso8601 %>"><%= time_ago_in_words(comment.created_at) %> ago</time></div><%= simple_format(comment.body) %></article><% end %></div>
+      <% else %>
+        <div class="empty"><h3>No shared comments yet</h3><p>Start a focused discussion about coverage, rubric differences, or a decision that needs follow-up.</p></div>
+      <% end %>
+      <%= form_with model: @comment, url: review_administration_submission_comments_path(@proposal), class: "shared-comment-form" do |form| %>
+        <div class="field"><%= form.label :body, "Add a shared comment" %><%= form.text_area :body, maxlength: 2000, required: true, placeholder: "Add context for other reviewers…" %><p class="hint">Everyone with review access can read this. Do not copy private reviewer notes here.</p></div>
+        <%= form.submit "Add comment" %>
+      <% end %>
+    </section>
+  </div>
+</main>

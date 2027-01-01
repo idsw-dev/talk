@@ -1,0 +1,6 @@
+<% content_for :title, "Reviewers · IDSW Talks" %>
+<main class="band"><div class="shell">
+  <div class="section-head"><div><p class="eyebrow">Review administration</p><h1>Reviewers</h1><p class="muted">Every reviewer can review every submitted proposal. Reviewer access uses email magic links; adding or removing the role requires a fresh passkey check.</p></div></div>
+  <section class="panel"><%= form_with url: organizer_reviewers_path, class: "form-panel" do |form| %><div class="field"><%= form.label :email, "Reviewer email" %><%= form.email_field :email, required: true %></div><%= form.submit "Add reviewer" %><% end %></section>
+  <section class="panel"><% if @reviewer_roles.any? %><% @reviewer_roles.each do |reviewer_role| %><div class="list-row"><div><strong><%= reviewer_role.user.email %></strong><p class="hint"><%= reviewer_role.role.humanize %> · <%= pluralize(@assignment_counts.fetch(reviewer_role.user_id, 0), "proposal") %> in their review pool</p></div><%= button_to "Remove", organizer_reviewer_path(reviewer_role.user, role: reviewer_role.role), method: :delete, class: "button danger" %></div><% end %><% else %><p class="muted">No reviewers yet.</p><% end %></section>
+</div></main>

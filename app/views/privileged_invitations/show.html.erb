@@ -1,0 +1,2 @@
+<% content_for :title, "Accept invitation · IDSW Talks" %>
+<main class="band"><div class="shell narrow-shell"><section class="panel"><p class="eyebrow">Privileged invitation</p><h1>Accept <%= @invitation.role.humanize %> access</h1><p>This invitation grants <strong><%= @invitation.role.humanize %></strong> access to <strong><%= @invitation.conference.name %></strong> only after passkey enrollment or verification.</p><%= button_to "Accept invitation", privileged_invitation_path(params[:token]), class: "button blue" %></section></div></main>

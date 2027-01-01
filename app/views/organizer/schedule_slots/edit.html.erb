@@ -1,0 +1,6 @@
+<% page_title("Edit agenda item") %>
+<section class="band schedule-page"><div class="shell narrow">
+  <div class="section-head"><div><p class="eyebrow"><%= @schedule_rail.content %></p><h1>Edit agenda item</h1><p class="muted"><%= @schedule_slot.content %></p></div></div>
+  <%= render "form", schedule_rail: @schedule_rail, schedule_slot: @schedule_slot, accepted_talks: @accepted_talks, assigned_talk_ids: @assigned_talk_ids %>
+  <div class="destructive-panel"><%= button_to "Delete agenda item", organizer_schedule_rail_schedule_slot_path(@schedule_rail, @schedule_slot), method: :delete, class: "button danger", form: { data: { turbo_confirm: "Delete this agenda item?" } } %></div>
+</div></section>

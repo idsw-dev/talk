@@ -1,0 +1,54 @@
+<% page_title("Submissions") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer</p>
+        <h1>Submissions</h1>
+      </div>
+      <div class="button-row"><%= link_to "Talk decisions", organizer_talk_decisions_path, class: "button" %><%= link_to "Setup", edit_organizer_setup_path, class: "button blue" %></div>
+    </div>
+
+    <%= form_with url: organizer_submissions_path, method: :get, class: "form-panel" do |form| %>
+      <div class="grid three">
+        <div class="field"><%= form.label :status %><%= form.select :status, options_for_select([["Any", ""], ["Draft", "draft"], ["Submitted", "submitted"], ["Withdrawn", "withdrawn"]], params[:status]) %></div>
+        <div class="field"><%= form.label :track_id, "Track" %><%= form.collection_select :track_id, @tracks, :id, :name, { include_blank: "Any", selected: params[:track_id] } %></div>
+        <div class="field"><%= form.label :session_format_id, "Format" %><%= form.collection_select :session_format_id, @formats, :id, :display_name, { include_blank: "Any", selected: params[:session_format_id] } %></div>
+      </div>
+      <%= form.submit "Filter" %>
+    <% end %>
+
+    <% if @proposals.any? %>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Speaker</th>
+            <th>Status</th>
+            <th>Track</th>
+            <th>Format</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @proposals.each do |proposal| %>
+            <tr>
+              <td><%= link_to proposal.title, organizer_proposal_path(proposal) %></td>
+              <td><%= proposal.speaker_profile.name %></td>
+              <td><span class="pill"><%= proposal.status %></span></td>
+              <td><%= proposal.track&.name %></td>
+              <td><%= proposal.session_format&.name %></td>
+              <td><%= time_ago_in_words(proposal.updated_at) %> ago</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <div class="empty">
+        <h3>No proposals match these filters</h3>
+        <p>Clear filters or wait for speakers to submit. Draft proposals appear here when the status filter includes drafts.</p>
+      </div>
+    <% end %>
+  </div>
+</section>

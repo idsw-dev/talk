@@ -1,0 +1,29 @@
+<% invitation = proposal.latest_talk_invitation %>
+<% if invitation %>
+  <section class="submitter-invitation invitation-panel" aria-label="Talk invitation">
+    <p class="eyebrow">Speaker invitation</p>
+    <p class="invitation-status"><strong><%= invitation.status_label %></strong></p>
+    <% if invitation.response_label.present? %>
+      <p class="hint">Your response is final. No further response is needed.</p>
+    <% elsif invitation.expired? %>
+      <p class="hint">The response deadline has passed. Contact the conference organizer if you need help.</p>
+    <% elsif invitation.invalidated_at? %>
+      <p class="hint">This invitation is no longer available. Contact the conference organizer if you need help.</p>
+    <% elsif invitation.active? %>
+      <p class="hint">Choose one final response for this talk.</p>
+      <% if (token = invitation.response_token) %>
+        <div class="invitation-choices">
+          <%= button_to "Accept invitation", talk_invitation_path(token), method: :post, params: { response: "accepted" }, class: "button blue" %>
+          <%= button_to "Reject invitation", talk_invitation_path(token), method: :post, params: { response: "rejected" }, class: "button secondary" %>
+        </div>
+      <% else %>
+        <p class="hint">Use the secure response link in your invitation email.</p>
+      <% end %>
+    <% else %>
+      <p class="hint">The response period starts after your invitation email is sent.</p>
+    <% end %>
+    <% if invitation.expires_at.present? %>
+      <p class="hint invitation-deadline">Response deadline: <time datetime="<%= invitation.expires_at.iso8601 %>"><%= invitation_deadline(invitation) %></time></p>
+    <% end %>
+  </section>
+<% end %>

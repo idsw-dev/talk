@@ -1,0 +1,14 @@
+<section class="band pwa-install-band" data-pwa-install-target="panel" aria-label="Install IDSW Talk">
+  <div class="shell"><div class="pwa-install-card">
+    <%= image_tag "/icons/icon-192.png", width: 88, height: 88, alt: "IDSW Talk app icon", class: "pwa-install-icon" %>
+    <div><p class="eyebrow">IDSW Talk on your phone</p><h2>One tap from your home screen.</h2><p>Keep your talks and organizer inbox close. Add the app to your home screen for a clear icon and a full-screen view.</p><p data-pwa-install-target="status" class="hint" role="status"></p></div>
+    <button type="button" class="button blue" data-pwa-install-target="install" data-action="pwa-install#install">Add to Home Screen</button>
+  </div></div>
+  <dialog class="panel pwa-install-dialog" data-pwa-install-target="instructions" aria-labelledby="pwa-install-title">
+    <h2 id="pwa-install-title">Add IDSW Talk to your home screen</h2>
+    <p><strong>iPhone or iPad:</strong> Open this site in Safari. Tap Share, then Add to Home Screen.</p>
+    <p><strong>Android or desktop:</strong> Open your browser menu. Choose Install app or Add to Home Screen.</p>
+    <p>After installation, open the IDSW Talk icon. Organizers can enable device notifications in Inbox settings.</p>
+    <button type="button" class="button blue" data-action="pwa-install#close">Close</button>
+  </dialog>
+</section>

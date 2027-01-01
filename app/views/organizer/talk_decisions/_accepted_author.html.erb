@@ -1,0 +1,14 @@
+<div class="accepted-author-note" role="note">
+  <p>This author has an accepted submission</p>
+  <ul>
+    <% references.each do |id, talk| %>
+      <li>
+        <% if talk %>
+          <%= link_to talk.title.presence || "Accepted talk ##{id}", organizer_proposal_path(talk, **(@filter_params || {}), from: "talk_decisions") %>
+        <% else %>
+          Accepted talk #<%= id %> is no longer available.
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

@@ -1,0 +1,112 @@
+<% page_title(@proposal.decided? ? "Talk detail" : "Preview Proposal") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow"><%= @proposal.decided? ? "Talk detail" : "Preview" %></p>
+        <h1><%= @proposal.title %></h1>
+      </div>
+      <div class="button-row">
+        <% if @proposal.editable_by_speaker? && !current_conference.cfp_closed? %>
+          <%= link_to "Back to edit", edit_speaker_proposal_path(@proposal), class: "button blue" %>
+          <%= button_to "Submit proposal", submit_speaker_proposal_path(@proposal), method: :patch, class: "button", data: { turbo_confirm: "Submit this proposal? To make changes afterward, use Retract to Edit. Once a reviewer begins, editing is locked." } %>
+        <% elsif @proposal.retractable_to_edit? %>
+          <%= button_to "Retract to Edit", retract_speaker_proposal_path(@proposal), method: :patch, class: "button danger", data: { turbo_confirm: "Retracting cancels this submission. It will return to draft and leave the review queue. Continue?" } %>
+        <% end %>
+      </div>
+    </div>
+
+    <%= render "speaker/proposals/invitation_status", proposal: @proposal %>
+
+    <% if current_conference.cfp_closed? && @proposal.draft? %>
+      <div class="deadline-passed" role="status">
+        <h2>The submission deadline has passed</h2>
+        <p>This draft can no longer be changed or submitted.</p>
+      </div>
+    <% elsif !@proposal.editable_by_speaker? %>
+      <div class="flash alert"><%= @proposal.author_edit_lock_message %></div>
+    <% end %>
+
+    <% if @proposal.missing_submission_fields.any? %>
+      <div class="flash alert">
+        Before final submission, complete: <%= @proposal.missing_submission_fields.to_sentence %>.
+        <% if @proposal.speaker_profile.missing_submission_fields.any? %>
+          <%= link_to "Complete profile", edit_speaker_profile_path(return_to: preview_speaker_proposal_path(@proposal)) %>.
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @proposal.editable_by_speaker? && !current_conference.cfp_closed? %>
+      <p class="hint">After you submit, use <strong>Retract to Edit</strong> before making changes. Once a reviewer begins or submits a review, the proposal is locked.</p>
+    <% end %>
+
+    <% if @proposal.errors.any? %>
+      <div class="flash alert"><%= @proposal.errors.full_messages.to_sentence %></div>
+    <% end %>
+
+    <div class="proposal-preview-panels">
+      <% if @cfp_setting&.blind_review_enabled? %>
+        <article class="panel">
+          <h3>Blind review note</h3>
+          <p class="muted">Reviewers see proposal content before speaker profile details. Keep reviewer-visible text focused on the session, audience, and outcomes.</p>
+        </article>
+      <% end %>
+
+      <div class="grid two">
+        <article class="panel">
+          <h3>Proposal</h3>
+          <p><strong>Format:</strong> <%= @proposal.session_format&.display_name || "Not set" %></p>
+          <p><strong>Track:</strong> <%= @proposal.track&.name || "Not set" %></p>
+          <p><strong>Level:</strong> <%= @proposal.audience_level&.name || "Not set" %></p>
+          <p><strong>Abstract:</strong></p>
+          <p class="muted"><%= simple_format(@proposal.abstract.presence || "No abstract yet.") %></p>
+          <p><strong>Excerpt summary:</strong></p>
+          <p class="muted"><%= @proposal.excerpt_summary.presence || "No excerpt summary yet." %></p>
+        </article>
+
+        <article class="panel">
+          <h3>Speaker Profile</h3>
+          <p><strong>Name:</strong> <%= @proposal.speaker_profile.name %></p>
+          <p><strong>Bio:</strong> <%= @proposal.speaker_profile.bio.presence || "Missing" %></p>
+          <p><strong>Location:</strong> <%= @proposal.speaker_profile.location.presence || "Missing" %></p>
+          <p class="hint">Profile fields are hidden from reviewers before shortlist.</p>
+        </article>
+      </div>
+
+      <div class="grid">
+        <article class="panel">
+          <h3>Key takeaways</h3>
+          <%= simple_format(@proposal.key_takeaways.presence || "No takeaways yet.") %>
+        </article>
+
+        <% if @proposal.proposal_links.any? %>
+          <article class="panel">
+            <h3>Supporting links</h3>
+            <% @proposal.proposal_links.each do |link| %>
+              <p><%= link_to link.label.presence || link.url, link.url %></p>
+            <% end %>
+          </article>
+        <% end %>
+
+        <% if @proposal.co_speakers.any? %>
+          <article class="panel">
+            <h3>Co-speakers</h3>
+            <% @proposal.co_speakers.each do |speaker| %>
+              <p><strong><%= speaker.name %></strong><br><span class="muted"><%= speaker.email %> <%= speaker.affiliation %></span></p>
+            <% end %>
+          </article>
+        <% end %>
+
+        <% if @proposal.proposal_answers.any? %>
+          <article class="panel">
+            <h3>Custom answers</h3>
+            <% @proposal.proposal_answers.includes(:custom_question).each do |answer| %>
+              <p><strong><%= answer.custom_question.label %></strong><br><span class="muted"><%= Array(answer.value).join(", ") %></span></p>
+            <% end %>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>

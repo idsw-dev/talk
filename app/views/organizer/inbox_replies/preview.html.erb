@@ -1,0 +1,19 @@
+<% page_title("Review reply") %>
+<% content_for :head do %><%= tag.meta name: "turbo-cache-control", content: "no-cache" %><% end %>
+<main class="band mailing-page"><div class="shell inbox-reply-review">
+  <%= link_to "Back to conversation", organizer_incoming_email_path(@email) %>
+  <div class="section-head"><div><p class="eyebrow">Organizer inbox</p><h1>Review reply</h1><p class="muted">Check the recipient and the message before you send.</p></div></div>
+  <% if @error %><p role="alert" class="field-error"><%= @error %></p><% end %>
+  <% if @snapshot %>
+    <section class="panel">
+      <dl class="inbox-envelope"><dt>To</dt><dd><%= @snapshot.fetch("recipient") %></dd><dt>Subject</dt><dd><%= @snapshot.fetch("subject") %></dd><dt>From</dt><dd><%= @snapshot.fetch("from") %></dd><dt>Reply-To</dt><dd><%= @snapshot.fetch("reply_to") %></dd></dl>
+      <div class="inbox-email-body inbox-reviewed-reply"><%= sanitize(@snapshot.fetch("html"), tags: IncomingEmailsHelper::EMAIL_TAGS, attributes: %w[href title colspan rowspan style tabindex aria-label]) %></div>
+      <%= form_with url: organizer_incoming_email_replies_path(@email), method: :post, local: true, data: { turbo: false } do |form| %>
+        <%= hidden_field_tag "reply[body]", @body %><%= hidden_field_tag :confirmation, @confirmation %>
+        <%= form.submit "Send reply" %>
+      <% end %>
+    </section>
+  <% end %>
+  <section class="panel inbox-edit-reply"><%= render "organizer/incoming_emails/reply_form", email: @email, body: @body %></section>
+  <% if @error %><section class="panel"><%= render "organizer/incoming_emails/message", email: @email %></section><% end %>
+</div></main>

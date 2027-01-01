@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "IDSW Talks" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="IDSW Talk">
+    <meta name="apple-mobile-web-app-title" content="IDSW Talk">
+    <meta name="theme-color" content="#061638">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+
+    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body data-controller="pwa-install" data-action="beforeinstallprompt@window->pwa-install#offer appinstalled@window->pwa-install#installed turbo:before-cache@document->pwa-install#close">
+    <header class="app-header" data-controller="responsive-navigation" data-action="turbo:before-cache@document->responsive-navigation#reset">
+      <%= link_to root_path, class: "brand-lockup" do %>
+        <%= image_tag "/icon.svg", alt: "IDSW logo", class: "brand-mark", width: 32, height: 32, aria_hidden: true %>
+        <span>IDSW Talks</span>
+      <% end %>
+      <% if organizer_restricted_page? %><span class="organizer-only-label">Organizer only</span><% end %>
+      <%# Each viewport needs a different native details state before JavaScript loads. %>
+      <nav class="app-nav desktop-nav" aria-label="Primary navigation">
+        <%= render "shared/navigation_links", mobile: false %>
+      </nav>
+      <details class="nav-menu" data-controller="nav-dropdown">
+        <summary aria-label="Toggle navigation"><span aria-hidden="true">☰</span></summary>
+        <nav class="app-nav" aria-label="Primary navigation">
+          <%= render "shared/navigation_links", mobile: true %>
+        </nav>
+      </details>
+    </header>
+
+    <% if ready_draft_proposal_count.positive? %>
+      <% proposal_count = ready_draft_proposal_count %>
+      <aside class="deadline-banner" aria-label="Submission deadline reminder">
+        <div class="deadline-banner-inner">
+          <p>
+            <strong><%= pluralize(proposal_count, "proposal") %> <%= proposal_count == 1 ? "is" : "are" %> ready to submit.</strong>
+            <%= proposal_count == 1 ? "It has" : "They have" %> every required field complete but <%= proposal_count == 1 ? "is" : "are" %> still <%= "a" if proposal_count == 1 %> draft<%= "s" unless proposal_count == 1 %>.
+            Submit <%= proposal_count == 1 ? "it" : "them" %> before <%= l(current_conference.cfp_setting.closes_at, format: :long) %>.
+          </p>
+          <%= link_to "Review proposals", speaker_dashboard_path, class: "button secondary" %>
+        </div>
+      </aside>
+    <% end %>
+
+    <% if notice.present? || alert.present? %>
+      <div class="flash-wrap">
+        <% if notice.present? %><p class="flash notice"><%= notice %></p><% end %>
+        <% if alert.present? %><p class="flash alert"><%= alert %></p><% end %>
+      </div>
+    <% end %>
+
+    <%= yield %>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+<% content_for :title, "Organizer API keys · IDSW Talks" %>
+<%= render "api_keys/index", access_level: "organizer", api_keys_path: organizer_api_keys_path, api_key_path: ->(api_key) { organizer_api_key_path(api_key) } %>

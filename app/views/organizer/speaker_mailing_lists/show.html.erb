@@ -1,0 +1,38 @@
+<% content_for :title, "#{@list.name} · Speaker Communications" %>
+<main class="band mailing-page"><div class="shell">
+  <%= link_to "All recipient lists", organizer_speaker_mailing_lists_path %>
+  <div class="section-head"><div><p class="eyebrow">Speaker Communications</p><h1><%= @list.name %></h1><p class="muted">Lists keep the people you add until you remove them. Filter changes do not change a saved list. Speakers with more than one matching talk appear once. Bulk add uses the main speaker; add co-speakers by email below.</p></div></div>
+  <div class="mailing-editor-grid">
+    <section class="panel mailing-message"><h2>List and message</h2>
+      <%= form_with model: @list, url: organizer_speaker_mailing_list_path(@list), class: "form-panel" do |form| %>
+        <div class="field"><%= form.label :name, "List name" %><%= form.text_field :name, required: true %></div>
+        <div class="field"><%= form.label :subject %><%= form.text_field :subject %></div>
+        <div class="field"><%= form.label :body, "Email body (Markdown)" %><%= form.text_area :body, rows: 14 %><p class="hint">Use headings, lists, bold text, and links. The email includes HTML and a plain text copy. Save changes before review.</p></div>
+        <%= form.submit "Save list and message" %>
+      <% end %>
+    </section>
+    <section class="panel mailing-criteria"><h2>Add speakers by criteria</h2>
+      <%= form_with url: add_speakers_organizer_speaker_mailing_list_path(@list), class: "form-panel" do |form| %>
+        <div class="field"><%= form.label :organizer_decision, "Talk decision" %><%= form.select :organizer_decision, [["All submitted talks", ""], ["Accepted talks", "accepted"], ["Rejected talks", "rejected"], ["Pending talks", "pending"]] %></div>
+        <div class="field"><%= form.label :confirmation_state, "Speaker confirmation" %><%= form.select :confirmation_state, [["Any confirmation state", ""], ["Confirmed", "confirmed"], ["Not confirmed", "unconfirmed"]] %></div>
+        <div class="field"><%= form.label :session_format_id, "Talk type" %><%= form.select :session_format_id, @session_formats.map { |format| [format.name, format.id] }, include_blank: "All talk types" %></div>
+        <p class="hint">Choose Accepted talks and Confirmed to add accepted and confirmed speakers.</p>
+        <%= form.submit "Add matching speakers" %>
+      <% end %>
+    </section>
+    <section class="panel mailing-person"><h2>Add one person</h2>
+      <%= form_with scope: :recipient, url: add_recipient_organizer_speaker_mailing_list_path(@list), class: "form-panel" do |form| %>
+        <div class="field"><%= form.label :name %><%= form.text_field :name %></div>
+        <div class="field"><%= form.label :email %><%= form.email_field :email, required: true %></div>
+        <%= form.submit "Add recipient" %>
+      <% end %>
+    </section>
+    <section class="panel mailing-recipients"><h2>Recipients (<%= @list.recipients.count %>)</h2>
+      <% @list.recipients.order(:email).each do |recipient| %>
+        <div class="list-row"><div><strong><%= recipient.name %></strong><p><%= recipient.email %></p></div><%= button_to "Remove", remove_recipient_organizer_speaker_mailing_list_path(@list, recipient_id: recipient.id), method: :delete, class: "button danger" %></div>
+      <% end %>
+      <% if @list.recipients.empty? %><p class="muted">Add people before you send.</p><% end %>
+    </section>
+    <section class="panel mailing-send"><h2>Send email</h2><%= link_to "Review email and recipients", preview_organizer_speaker_mailing_list_path(@list), class: "button" %><p><%= link_to "Email Deliveries", organizer_email_deliveries_path %></p></section>
+  </div>
+</div></main>

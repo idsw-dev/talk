@@ -1,0 +1,6 @@
+<article class="inbox-thread-message inbox-sent-reply" aria-label="Organizer reply">
+  <div class="inbox-message-heading"><h3>Organizer reply</h3><span class="hint"><%= l(reply.created_at, format: :long) %></span></div>
+  <p class="hint"><strong>To:</strong> <%= reply.recipient_email %> · <strong>Status:</strong> <%= reply.latest_delivery&.status || "pending" %></p>
+  <div class="inbox-email-body"><%= render_markdown(reply.body) %></div>
+  <% if reply.latest_delivery&.failed? %><p class="field-error">Delivery failed. <%= link_to "Open Email Deliveries to retry", organizer_email_deliveries_path(status: "failed") %>.</p><% end %>
+</article>

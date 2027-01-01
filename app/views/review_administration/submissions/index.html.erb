@@ -1,0 +1,72 @@
+<% page_title("Review submissions") %>
+
+<main class="band review-admin-page">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Review administration</p>
+        <h1>Review submissions</h1>
+        <p class="muted">Compare coverage and committee signals without exposing reviewer private notes or speaker identity.</p>
+      </div>
+      <% if organizer? %><%= link_to "View progress", organizer_review_progress_path, class: "button blue" %><% end %>
+    </div>
+
+    <%= form_with url: review_administration_submissions_path, method: :get, class: "form-panel compact-filters submission-filters", data: { controller: "loading-state", action: "submit->loading-state#show" } do |form| %>
+      <div class="grid four">
+        <div class="field"><%= form.label :query, "Title" %><%= form.text_field :query, value: params[:query], placeholder: "Search submissions" %></div>
+        <div class="field"><%= form.label :track_id, "Track" %><%= form.collection_select :track_id, @tracks, :id, :name, include_blank: "All tracks", selected: params[:track_id] %></div>
+        <div class="field"><%= form.label :coverage %><%= form.select :coverage, [["No submitted reviews", "none"], ["Missing reviews", "incomplete"], ["Full coverage", "complete"]], include_blank: "Any coverage", selected: params[:coverage] %></div>
+        <div class="field"><%= form.label :signal, "Committee signal" %><%= form.select :signal, [["Split positive / negative", "split"], ["Any mixed recommendation", "mixed"], ["Needs discussion", "discuss"]], include_blank: "Any signal", selected: params[:signal] %></div>
+      </div>
+      <div class="button-row"><%= form.submit "Apply filters" %><%= link_to "Clear", review_administration_submissions_path, class: "button" %></div>
+      <p class="loading-state" role="status" data-loading-state-target="indicator" hidden>Loading submissions…</p>
+    <% end %>
+
+    <div class="results-heading"><p><strong><%= @proposals.size %></strong> submissions shown</p><p class="hint"><%= pluralize(@reviewer_count, "review participant") %> expected per submission, excluding declared conflicts.</p></div>
+
+    <% if @proposals.any? %>
+      <div class="submission-review-list">
+        <% @proposals.each do |proposal| %>
+          <% assignments = proposal.reviewer_assignments %>
+          <% submitted = assignments.select { |assignment| assignment.status == "submitted" }.filter_map(&:review) %>
+          <% conflicts = assignments.count { |assignment| assignment.status == "conflicted" } %>
+          <% actionable = assignments.size - conflicts %>
+          <% completion = actionable.positive? ? (submitted.size * 100.0 / actionable).round : 0 %>
+          <% recommendations = submitted.map(&:recommendation).compact %>
+          <% positive = recommendations.intersect?(%w[accept lean_accept]) %>
+          <% negative = recommendations.intersect?(%w[lean_reject reject]) %>
+          <% split = positive && negative %>
+          <% averages = submitted.filter_map(&:average_score) %>
+          <% score_spread = averages.size > 1 ? averages.max - averages.min : 0 %>
+          <article class="panel submission-review-card">
+            <div class="submission-card-main">
+              <div>
+                <div class="pill-row">
+                  <span class="pill"><%= proposal.track&.name || "No track" %></span>
+                  <% if split %><span class="pill danger">Split decision</span><% elsif recommendations.uniq.size > 1 %><span class="pill amber">Mixed recommendations</span><% end %>
+                  <% if conflicts.positive? %><span class="pill amber"><%= pluralize(conflicts, "conflict") %></span><% end %>
+                </div>
+                <h2><%= link_to proposal.title, review_administration_submission_path(proposal) %></h2>
+                <p class="muted"><%= proposal.session_format&.display_name || "Format not set" %></p>
+              </div>
+              <div class="coverage-number"><strong><%= submitted.size %>/<%= actionable %></strong><span>reviews</span></div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="<%= proposal.title %> review completion" aria-valuenow="<%= completion %>" aria-valuemin="0" aria-valuemax="100"><span style="width: <%= completion %>%"></span></div>
+            <div class="submission-card-signals">
+              <span><strong><%= completion %>%</strong> complete</span>
+              <span><strong><%= averages.any? ? number_with_precision(averages.sum.fdiv(averages.size), precision: 1) : "—" %></strong> average score</span>
+              <span><strong><%= averages.size > 1 ? number_with_precision(score_spread, precision: 1) : "—" %></strong> score spread</span>
+              <span><strong><%= recommendations.count("discuss") %></strong> discuss</span>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="empty review-empty">
+        <h2>No submissions match</h2>
+        <p>Try clearing a filter. Submitted proposals will appear here once they enter the review pool.</p>
+        <%= link_to "Clear filters", review_administration_submissions_path, class: "button blue" %>
+      </div>
+    <% end %>
+  </div>
+</main>

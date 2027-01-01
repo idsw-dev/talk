@@ -1,0 +1,10 @@
+<% page_title("Invitation unavailable") %>
+<section class="band"><div class="shell narrow"><article class="panel invitation-panel">
+  <p class="eyebrow">Speaker invitation</p>
+  <h1><%= @invitation.expired? ? "invitation expired" : "invitation cancelled" %></h1>
+  <p>The invitation for <strong><%= @invitation.proposal.title %></strong> is no longer available.</p>
+  <% if @invitation.expires_at.present? %>
+    <p class="hint">Response deadline: <%= invitation_deadline(@invitation) %>.</p>
+  <% end %>
+  <p>Contact the conference organizer if you need help.</p>
+</article></div></section>

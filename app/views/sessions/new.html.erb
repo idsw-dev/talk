@@ -1,0 +1,22 @@
+<% page_title("Sign in") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="grid two">
+      <div>
+        <p class="eyebrow">Passwordless sign in</p>
+        <h1>Check your email, then continue.</h1>
+        <p class="muted">Enter your email and IDSW Talks will send a single-use sign-in link. The same account is used for speaker proposals and organizer access.</p>
+      </div>
+
+      <%= form_with url: session_path, class: "form-panel" do |form| %>
+        <%= hidden_field_tag :return_to, @return_to %>
+        <div class="field">
+          <%= form.label :email, "Email address" %>
+          <%= form.email_field :email, required: true, autofocus: true, autocomplete: "email" %>
+        </div>
+        <%= form.submit "Send sign-in link" %>
+      <% end %>
+    </div>
+  </div>
+</section>

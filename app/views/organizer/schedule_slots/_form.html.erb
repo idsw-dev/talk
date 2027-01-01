@@ -1,0 +1,53 @@
+<% legacy_timing = schedule_slot.persisted? && schedule_slot.legacy_timing? %>
+<%= form_with model: [ :organizer, schedule_rail, schedule_slot ], class: "form-panel schedule-form" do |form| %>
+  <% if schedule_slot.errors.any? %><div class="flash alert" role="alert"><%= schedule_slot.errors.full_messages.to_sentence %></div><% end %>
+
+  <div class="field">
+    <%= form.label :proposal_id, "Accepted talk (optional)" %>
+    <% choices = accepted_talks.map do |talk|
+      assignment = if talk.id == schedule_slot.proposal_id && schedule_slot.persisted?
+        " — Assigned here"
+      elsif assigned_talk_ids.include?(talk.id)
+        " — Assigned"
+      end
+      [ "#{talk.title} (#{talk.session_format.default_duration_minutes} min)#{assignment}", talk.id ]
+    end %>
+    <% if schedule_slot.legacy_talk_link? %>
+      <% choices << [ "#{schedule_slot.proposal.title} — Assigned here (no longer eligible)", schedule_slot.proposal_id ] %>
+    <% end %>
+    <%= form.select :proposal_id, choices, { include_blank: "Standalone agenda item" } %>
+    <small>Only accepted submitted talks are available. Assigned talks appear at the bottom across all conference days and rails.</small>
+    <% if schedule_slot.legacy_talk_link? %>
+      <small>This linked talk is no longer eligible. You can keep this existing link, choose an accepted talk, or select a standalone agenda item.</small>
+    <% end %>
+    <%= field_errors(schedule_slot, :proposal) %>
+  </div>
+
+  <div class="grid two">
+    <div class="field">
+      <%= form.label :content, "Agenda text" %>
+      <%= form.text_field :content, placeholder: "Registration" %>
+      <small>A linked talk replaces this text with its title.</small>
+      <%= field_errors(schedule_slot, :content) %>
+    </div>
+    <div class="field">
+      <%= form.label :duration_minutes %>
+      <%= form.number_field :duration_minutes, min: legacy_timing ? 1 : 5, step: legacy_timing ? 1 : 5, required: true %>
+      <small><%= legacy_timing ? "Stored legacy timing is unchanged unless you edit a timing field." : "Use five-minute steps." %> A linked talk replaces this value with its format duration.</small>
+      <%= field_errors(schedule_slot, :duration_minutes) %>
+    </div>
+    <div class="field">
+      <%= form.label :buffer_before_minutes, "Gap before (minutes)" %>
+      <%= form.number_field :buffer_before_minutes, min: 0, step: legacy_timing ? 1 : 5, required: true %>
+    </div>
+    <div class="field">
+      <%= form.label :buffer_after_minutes, "Gap after (minutes)" %>
+      <%= form.number_field :buffer_after_minutes, min: 0, step: legacy_timing ? 1 : 5, required: true %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit schedule_slot.persisted? ? "Update agenda item" : "Add agenda item", class: "button blue" %>
+    <%= link_to "Cancel", organizer_schedule_rail_path(schedule_rail), class: "button secondary" %>
+  </div>
+<% end %>

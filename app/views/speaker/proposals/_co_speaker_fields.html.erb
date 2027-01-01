@@ -1,0 +1,12 @@
+<div class="nested-row" data-nested-rows-target="row" data-persisted="<%= speaker_form.object.persisted? %>">
+  <div class="grid two">
+    <div class="field"><%= speaker_form.label :name %><%= speaker_form.text_field :name %><%= field_errors(speaker_form.object, :name) %></div>
+    <div class="field"><%= speaker_form.label :email, "Email, optional" %><%= speaker_form.email_field :email %><%= field_errors(speaker_form.object, :email) %></div>
+    <div class="field"><%= speaker_form.label :affiliation %><%= speaker_form.text_field :affiliation %></div>
+    <div class="field"><%= speaker_form.label :position, "Order" %><%= speaker_form.number_field :position, min: 0 %></div>
+  </div>
+  <div class="field"><%= speaker_form.label :bio %><%= speaker_form.text_area :bio %></div>
+  <%= speaker_form.hidden_field :id if speaker_form.object.persisted? %>
+  <%= speaker_form.hidden_field :_destroy, value: "0", data: { nested_rows_target: "destroyField" } %>
+  <button type="button" class="button danger" data-action="nested-rows#remove">Remove co-speaker</button>
+</div>

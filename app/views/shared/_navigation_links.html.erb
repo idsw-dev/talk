@@ -1,0 +1,51 @@
+<% if signed_in? %>
+  <details class="nav-group" <%= "open" if mobile %> data-controller="<%= "nav-dropdown" unless mobile %>">
+    <summary>Yours</summary>
+    <div class="nav-group-links">
+      <% if mobile %><span class="nav-group-label">Yours</span><% end %>
+      <% if current_conference %><%= navigation_link_to "CFP", public_cfp_path(current_conference.slug) %><% end %>
+      <%= navigation_link_to "Your Proposals", speaker_dashboard_path %>
+      <% if privileged_role? && !privileged_elevated? %><%= navigation_link_to "Verify passkey", new_passkey_verification_path %><% end %>
+      <% if current_user.passkey_credentials.any? %><%= navigation_link_to "Passkeys", passkeys_path %><% end %>
+    </div>
+  </details>
+  <% if review_access? || program_lead? %>
+    <details class="nav-group" <%= "open" if mobile %> data-controller="<%= "nav-dropdown" unless mobile %>">
+      <summary>Reviewers</summary>
+      <div class="nav-group-links">
+        <% if mobile %><span class="nav-group-label">Reviewers</span><% end %>
+        <% if review_access? %>
+          <%= navigation_link_to "Review pool", reviewer_queue_path %>
+          <%= navigation_link_to "Review submissions", review_administration_submissions_path %>
+          <%= navigation_link_to "Reviewer API", reviewer_api_keys_path %>
+        <% end %>
+        <% if program_lead? %><%= navigation_link_to "Compare reviews", program_lead_comparison_path %><% end %>
+      </div>
+    </details>
+  <% end %>
+  <% if organizer? %>
+    <details class="nav-group" <%= "open" if mobile %> data-controller="<%= "nav-dropdown" unless mobile %>">
+      <summary>Organizer</summary>
+      <div class="nav-group-links">
+        <% if mobile %><span class="nav-group-label">Organizer</span><% end %>
+        <%= navigation_link_to "Setup", edit_organizer_setup_path %>
+        <%= navigation_link_to "Submissions", organizer_submissions_path %>
+        <%= navigation_link_to "Talk Decisions", organizer_talk_decisions_path %>
+        <%= navigation_link_to "Speaker Communications", organizer_speaker_mailing_lists_path %>
+        <%= navigation_link_to "Audit", organizer_audit_events_path %>
+        <%= navigation_link_to "Outbox", organizer_email_deliveries_path %>
+        <%= navigation_link_to "Inbox (#{organizer_unread_email_count})", organizer_incoming_emails_path %>
+        <%= navigation_link_to "Reviewers", organizer_reviewers_path %>
+        <%= navigation_link_to "Rubric", edit_organizer_rubric_path %>
+        <%= navigation_link_to "Progress", organizer_review_progress_path %>
+        <%= navigation_link_to "Schedule", organizer_schedule_rails_path %>
+        <%= navigation_link_to "Organizer API", organizer_api_keys_path %>
+        <%= navigation_link_to "Organizer access", organizer_privileged_memberships_path %>
+      </div>
+    </details>
+  <% end %>
+  <%= button_to "Sign out", session_path, method: :delete, class: "nav-button" %>
+<% else %>
+  <% if current_conference %><%= navigation_link_to "CFP", public_cfp_path(current_conference.slug) %><% end %>
+  <%= link_to "Sign in", new_session_path %>
+<% end %>

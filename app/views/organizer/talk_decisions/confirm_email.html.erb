@@ -1,0 +1,43 @@
+<% page_title("Confirm decision emails") %>
+<section class="band talk-decisions-page">
+  <div class="shell">
+    <div class="section-head"><div>
+      <p class="eyebrow">Organizer</p>
+      <h1>Confirm decision emails</h1>
+      <p class="hint">No email has been queued. Email types come from speaker responses first, then saved organizer decisions. Acceptance links are created only when you confirm.</p>
+    </div></div>
+    <div class="panel">
+      <h2><%= pluralize(@email_preview.eligible.count, "email") %> to <%= pluralize(@email_preview.user_count, "unique user") %></h2>
+      <ul>
+        <% [["generic", "Generic"], ["accepted", "Acceptance"], ["rejected", "Rejection"]].each do |decision, label| %>
+          <% items = @email_preview.for_decision(decision) %>
+          <li><%= label %>: <%= pluralize(items.count, "email") %> to <%= pluralize(@email_preview.user_count(items), "unique user") %>.</li>
+        <% end %>
+      </ul>
+      <p>Each eligible talk gets one email. A user with several talks can receive several emails. The total counts each user once.</p>
+      <p><%= pluralize(@email_preview.skipped.count, "talk") %> skipped. <%= pluralize(@email_preview.rows.count, "talk") %> selected.</p>
+      <p>Skipped talks belong to <%= pluralize(@email_preview.user_count(@email_preview.skipped), "unique user") %>. Selected talks belong to <%= pluralize(@email_preview.user_count(@email_preview.rows), "unique user") %>.</p>
+      <% if @email_preview.rows.empty? %><p>No talks selected in the current filters.</p><% end %>
+      <ul class="email-review-list">
+        <% @email_preview.rows.each do |row| %>
+          <li><strong><%= row["title"] %></strong> — <%= row["email"] %><br>
+            <%= row["reason"] ? "Skipped: #{row['reason']}." : "#{row['email_type'].humanize} email." %>
+            <% unless row["reason"] %>
+              <p>Template: <code><%= row["template_key"] %></code></p>
+              <p><strong>Subject:</strong> <%= row["subject"] %></p>
+              <div class="email-message-preview"><%= row["body"] %></div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <%= form_with url: organizer_bulk_send_email_talk_decisions_path(@filter_params), method: :post, data: { turbo: false } do %>
+        <%= hidden_field_tag :confirmation, @confirmation %>
+        <% @email_preview.rows.each do |row| %><%= hidden_field_tag "proposal_ids[]", row["id"] %><% end %>
+        <div class="button-row">
+          <%= submit_tag "Send confirmed emails", disabled: @email_preview.eligible.empty? %>
+          <%= link_to "Cancel", organizer_talk_decisions_path(@filter_params), class: "button blue" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>

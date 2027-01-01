@@ -1,0 +1,18 @@
+<% content_for :title, "Speaker Communications · IDSW Talks" %>
+<main class="band mailing-page"><div class="shell">
+  <div class="section-head"><div><p class="eyebrow">Organizer</p><h1>Speaker Communications</h1><p class="muted">Create a named recipient list. Save a message, review it, then send it.</p></div></div>
+  <div class="mailing-index-grid">
+    <section class="panel">
+      <%= form_with model: @list, url: organizer_speaker_mailing_lists_path, class: "form-panel" do |form| %>
+        <div class="field"><%= form.label :name, "List name" %><%= form.text_field :name, required: true %></div>
+        <%= form.submit "Create recipient list" %>
+      <% end %>
+    </section>
+    <section class="panel">
+      <% @lists.each do |list| %>
+        <div class="list-row"><%= link_to list.name, organizer_speaker_mailing_list_path(list) %><span><%= pluralize(list.recipients.count, "recipient") %></span></div>
+      <% end %>
+      <% if @lists.empty? %><p class="muted">No recipient lists yet.</p><% end %>
+    </section>
+  </div>
+</div></main>

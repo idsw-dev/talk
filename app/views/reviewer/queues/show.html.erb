@@ -1,0 +1,43 @@
+<% page_title("Review pool") %>
+
+<main class="band review-admin-page">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow"><%= @blind_review_enabled ? "Blind review" : "Review · identity visible" %></p>
+        <h1>Review pool</h1>
+        <p class="muted">Each card shows submission-level coverage and submitted committee signals. <%= @blind_review_enabled ? "Speaker identity, private notes, and restricted answers stay hidden." : "Blind review is off, so speaker identity shows on each submission. Private notes and restricted answers stay hidden." %></p>
+      </div>
+      <%= link_to "Reviewer API", reviewer_api_keys_path, class: "button" %>
+    </div>
+
+    <% if @unsubmitted_assignments.any? %>
+      <aside class="review-state conflict unsubmitted-reviews" aria-labelledby="unsubmitted-reviews-heading">
+        <div>
+          <p class="eyebrow">Action needed</p>
+          <h2 id="unsubmitted-reviews-heading">You have <%= pluralize(@unsubmitted_assignments.size, "unsubmitted review") %></h2>
+          <p>Draft and edited reviews do not count in the committee comparison until you submit them.</p>
+          <ul class="unsubmitted-review-list">
+            <% @unsubmitted_assignments.each do |assignment| %>
+              <li><%= link_to assignment.proposal.title, reviewer_assignment_path(assignment) %> <span class="pill amber"><%= assignment.edited_review_pending? ? "Edited, not submitted" : "Draft" %></span></li>
+            <% end %>
+          </ul>
+        </div>
+        <strong><%= @unsubmitted_assignments.size %><span>to submit</span></strong>
+      </aside>
+    <% end %>
+
+    <% unless @rubric %><p class="field-warning">An organizer must configure an active rubric before reviews can begin.</p><% end %>
+
+    <% if @queue_items.any? %>
+      <div class="results-heading"><p><strong><%= @queue_items.size %></strong> submissions in your pool</p><p class="hint">Your status is labeled on each card.</p></div>
+      <div class="submission-review-list reviewer-queue-list">
+        <% @queue_items.each do |assignment, review_summary| %>
+          <%= render "shared/review_submission_summary", review_summary: review_summary, assignment: assignment %>
+        <% end %>
+      </div>
+    <% elsif @rubric %>
+      <div class="empty review-empty"><h2>No submitted proposals yet</h2><p>New submissions will appear here when they enter the review pool.</p></div>
+    <% end %>
+  </div>
+</main>

@@ -1,0 +1,13 @@
+<% content_for :title, "Enroll passkey · IDSW Talks" %>
+
+<main class="page-shell narrow-shell">
+  <section class="panel" data-controller="passkey" data-passkey-mode-value="create" data-passkey-options-url-value="<%= passkey_enrollment_options_path(params[:token]) %>" data-passkey-verify-url-value="<%= passkey_enrollment_path(params[:token]) %>">
+    <p class="eyebrow">Privileged access</p>
+    <h1>Enroll a passkey</h1>
+    <p>This passkey belongs to <strong><%= current_user.email %></strong>. Your browser may save it on this device, sync it through your password manager, or use a hardware security key.</p>
+    <label for="passkey-name">Passkey name</label>
+    <input id="passkey-name" type="text" value="My passkey" autocomplete="off" data-passkey-target="name">
+    <button type="button" class="button" data-action="passkey#start" data-passkey-target="button">Enroll passkey</button>
+    <p data-passkey-target="status" role="status" aria-live="polite"></p>
+  </section>
+</main>

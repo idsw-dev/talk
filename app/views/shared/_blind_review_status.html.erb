@@ -1,0 +1,9 @@
+<% if blind_review_enabled %>
+  <aside class="review-state blind-on" aria-labelledby="blind-review-status">
+    <div><p class="eyebrow">Review mode</p><h2 id="blind-review-status">Blind review is on</h2><p>Speaker names, affiliations, bios, co-speakers, and supporting links are hidden. Judge only the submission content.</p></div>
+  </aside>
+<% else %>
+  <aside class="review-state blind-off" aria-labelledby="blind-review-status">
+    <div><p class="eyebrow">Review mode</p><h2 id="blind-review-status">Blind review is off</h2><p>Speaker identity is visible. Declare a conflict if you know the speaker personally or professionally.</p></div>
+  </aside>
+<% end %>

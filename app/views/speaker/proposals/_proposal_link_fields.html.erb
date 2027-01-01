@@ -1,0 +1,10 @@
+<div class="nested-row" data-nested-rows-target="row" data-persisted="<%= link_form.object.persisted? %>">
+  <div class="grid three">
+    <div class="field"><%= link_form.label :url, "URL" %><%= link_form.url_field :url %><%= field_errors(link_form.object, :url) %></div>
+    <div class="field"><%= link_form.label :label %><%= link_form.text_field :label %><%= field_errors(link_form.object, :label) %></div>
+    <div class="field"><%= link_form.label :position, "Order" %><%= link_form.number_field :position, min: 0 %></div>
+  </div>
+  <%= link_form.hidden_field :id if link_form.object.persisted? %>
+  <%= link_form.hidden_field :_destroy, value: "0", data: { nested_rows_target: "destroyField" } %>
+  <button type="button" class="button danger" data-action="nested-rows#remove">Remove link</button>
+</div>

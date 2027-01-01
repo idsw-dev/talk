@@ -1,0 +1,10 @@
+<div class="button-row home-section-cta <%= "mobile-only" unless local_assigns.fetch(:desktop, false) %>">
+  <% if @conference.cfp_open? %>
+    <%= link_to "Submit proposal", signed_in? ? new_speaker_proposal_path : new_session_path(return_to: new_speaker_proposal_path), class: [ "button", local_assigns[:variant] ].compact.join(" ") %>
+  <% else %>
+    <span class="button secondary">CFP is not open</span>
+  <% end %>
+  <% if local_assigns.fetch(:show_sign_in, false) && !signed_in? %>
+    <%= link_to "Sign in", new_session_path, class: "button secondary" %>
+  <% end %>
+</div>

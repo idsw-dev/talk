@@ -1,0 +1,10 @@
+<% content_for :title, "Review rubric · IDSW Talks" %>
+<main class="band"><div class="shell">
+  <div class="section-head"><div><p class="eyebrow">Review administration</p><h1>Review rubric</h1><p class="muted">Saving creates a new active version. Existing assignments keep the rubric they started with.</p></div></div>
+  <%= form_with url: organizer_rubric_path, method: :patch, class: "form-panel" do |form| %>
+    <div class="field"><%= form.label :name, "Rubric name" %><%= form.text_field :name, value: @rubric&.name || "Conference review rubric", required: true %></div>
+    <div class="field"><%= form.label :criteria_text, "Criteria" %><%= form.text_area :criteria_text, value: @criteria_text, required: true %><p class="hint">One per line: Name|Description</p></div>
+    <div class="field"><%= form.label :levels_text, "Described levels" %><%= form.text_area :levels_text, value: @levels_text, required: true %><p class="hint">One per line: Label|Numeric score|Description. Scores must be unique.</p></div>
+    <label><%= form.check_box :committee_comments_enabled, checked: @rubric.nil? || @rubric.committee_comments_enabled? %> Allow committee-visible comments</label><%= form.submit "Activate new rubric version" %>
+  <% end %>
+</div></main>

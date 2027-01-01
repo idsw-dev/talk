@@ -1,0 +1,52 @@
+<% page_title("Organizer inbox") %>
+<% content_for :head do %><%= tag.meta name: "turbo-cache-control", content: "no-cache" %><% end %>
+<main class="band mailing-page"><div class="shell">
+  <div class="section-head"><div><p class="eyebrow">Organizer</p><h1>Inbox</h1><p class="muted">Read incoming email. Read status is personal to each organizer.</p></div><%= link_to "Inbox settings", edit_organizer_inbox_settings_path, class: "button blue" %></div>
+  <% if current_conference.inbound_email_address.blank? %>
+    <section class="panel"><p>Set a receiving email address in Inbox settings before you import messages.</p></section>
+  <% else %>
+    <div class="inbox-toolbar"><p>Receiving: <strong><%= current_conference.inbound_email_address %></strong></p><%= button_to "Import existing email", organizer_inbox_sync_path, class: "button blue" %></div>
+    <% if current_conference.inbox_sync_error.present? %><p role="alert" class="field-error"><%= current_conference.inbox_sync_error %></p><% end %>
+  <% end %>
+  <%= form_with url: organizer_incoming_emails_path, method: :get, class: "inbox-filters" do |form| %>
+    <div class="field"><%= form.label :q, "Search sender or subject" %><%= form.search_field :q, value: @query %></div>
+    <label><%= form.check_box :unread, { checked: @unread_only }, "1", "0" %> Unread only</label>
+    <%= form.submit "Search" %>
+    <%= link_to "Clear filters", organizer_incoming_emails_path %>
+  <% end %>
+  <div class="inbox-layout">
+    <section class="panel inbox-list" aria-label="Messages">
+      <p class="hint"><%= pluralize(@total, "message") %></p>
+      <% @emails.each do |email| %>
+        <%= link_to organizer_incoming_email_path(email, q: @query, unread: @unread_only ? "1" : nil, page: @page), class: "inbox-message-link #{'is-unread' unless @read_ids.include?(email.id)}", aria: (@selected_email == email ? { current: "page" } : {}) do %>
+          <strong><%= email.display_subject %></strong><span><%= email.from_address %></span><small><%= l(email.received_at, format: :short) %> · <%= @read_ids.include?(email.id) ? "Read" : "Unread" %><%= " · Import #{email.status}" unless email.status == "imported" %></small>
+        <% end %>
+      <% end %>
+      <% if @emails.empty? %><p class="muted">No messages match this view.</p><% end %>
+      <nav class="button-row" aria-label="Inbox pages">
+        <% if @page > 1 %><%= link_to "Previous", organizer_incoming_emails_path(q: @query, unread: @unread_only ? "1" : nil, page: @page - 1) %><% end %>
+        <% if @page * 50 < @total %><%= link_to "Next", organizer_incoming_emails_path(q: @query, unread: @unread_only ? "1" : nil, page: @page + 1) %><% end %>
+      </nav>
+    </section>
+    <section class="panel inbox-reader" aria-label="Email content">
+      <% if @selected_email %>
+        <h2><%= @selected_email.display_subject %></h2>
+        <dl class="inbox-envelope"><dt>From</dt><dd><%= @selected_email.from_address %></dd><dt>To</dt><dd><%= @selected_email.recipients_json.join(", ") %></dd><dt>Received</dt><dd><%= l(@selected_email.received_at, format: :long) %></dd></dl>
+        <div class="button-row">
+          <% if @selected_email.read_by?(current_user) %><%= button_to "Mark unread", unread_organizer_incoming_email_path(@selected_email), class: "button blue" %><% else %><%= button_to "Mark read", read_organizer_incoming_email_path(@selected_email), class: "button blue" %><% end %>
+        </div>
+        <% if @selected_email.status != "imported" %>
+          <p role="status"><%= @selected_email.import_error.presence || "The email content is being imported." %></p>
+          <%= button_to "Retry import", retry_import_organizer_incoming_email_path(@selected_email), class: "button blue" %>
+        <% end %>
+        <%= render "reply_form", email: @selected_email %>
+        <% if @conversation_truncated %><p class="hint">Showing the latest 50 messages and your selected message. Open older messages from the inbox to read them.</p><% end %>
+        <div class="inbox-conversation" aria-label="Conversation">
+          <% @conversation.each do |item| %>
+            <% if item.is_a?(InboxReply) %><%= render "sent_reply", reply: item %><% else %><%= render "message", email: item %><% end %>
+          <% end %>
+        </div>
+      <% else %><p class="muted">Choose a message to read it.</p><% end %>
+    </section>
+  </div>
+</div></main>

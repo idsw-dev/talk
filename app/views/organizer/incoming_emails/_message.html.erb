@@ -1,0 +1,11 @@
+<article class="inbox-thread-message" aria-label="Received message">
+  <div class="inbox-message-heading"><h3><%= email.display_subject %></h3><span class="hint">Received · <%= l(email.received_at, format: :long) %></span></div>
+  <p class="hint"><strong>From:</strong> <%= email.from_address %></p>
+  <% if email.text_body.present? %><pre class="inbox-text"><%= email.text_body %></pre><% end %>
+  <% if email.html_body.present? %>
+    <details <%= "open" if email.text_body.blank? %>><summary>HTML view (external images are blocked)</summary><div class="inbox-email-body"><%= incoming_email_html(email) %></div></details>
+  <% end %>
+  <% if email.attachments.any? %>
+    <h3>Attachments</h3><ul><% email.attachments.each do |attachment| %><li><%= link_to attachment.filename.to_s, download_organizer_incoming_email_path(email, attachment_id: attachment.id) %> (<%= number_to_human_size(attachment.byte_size) %>)</li><% end %></ul>
+  <% end %>
+</article>

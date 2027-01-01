@@ -1,0 +1,100 @@
+<% page_title("Schedule") %>
+
+<section class="band schedule-page">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer</p>
+        <h1>Schedule</h1>
+        <p class="muted">Read the program on a shared time axis. Times follow duration and optional gaps. Select an event title to read its full text and time.</p>
+      </div>
+      <%= link_to "Create schedule rail", new_organizer_schedule_rail_path, class: "button blue" %>
+    </div>
+
+    <% if @schedule_rails.any? %>
+      <% zone = ActiveSupport::TimeZone[current_conference.timezone] || Time.zone %>
+      <% @schedule_rails.group_by { |rail| rail.starts_at.in_time_zone(zone).to_date }.each do |date, rails| %>
+        <% earliest = rails.map(&:starts_at).min.in_time_zone(zone) %>
+        <% latest = rails.map(&:ends_at).max.in_time_zone(zone) %>
+        <% timetable_start = earliest.change(min: earliest.min - (earliest.min % 30), sec: 0) %>
+        <% timetable_end = latest.change(sec: 0) + ((30 - (latest.min % 30)) % 30).minutes %>
+        <% timetable_end += 30.minutes if timetable_end <= latest %>
+        <% total_rows = [ ((timetable_end - timetable_start) / 1.minute).ceil, 1 ].max %>
+        <% copy_schedule = {
+          date: date.iso8601,
+          timezone: zone.name,
+          rails: rails.map do |rail|
+            {
+              name: rail.content,
+              starts_at: rail.starts_at.in_time_zone(zone).iso8601,
+              slots: rail.schedule_slots.map do |slot|
+                {
+                  title: slot.content,
+                  starts_at: slot.starts_at.in_time_zone(zone).strftime("%H:%M"),
+                  ends_at: slot.ends_at.in_time_zone(zone).strftime("%H:%M"),
+                  duration_minutes: slot.duration_minutes,
+                  buffer_before_minutes: slot.buffer_before_minutes,
+                  buffer_after_minutes: slot.buffer_after_minutes,
+                  linked_talk: slot.linked_talk?,
+                  speaker: slot.proposal&.speaker_profile&.name,
+                  session_format: slot.proposal&.session_format&.name
+                }
+              end
+            }
+          end
+        } %>
+        <section class="schedule-timetable-section" style="--rail-count: <%= rails.size %>" aria-labelledby="schedule-date-<%= date %>" data-controller="schedule-copy">
+          <div class="schedule-timetable-heading">
+            <h2 id="schedule-date-<%= date %>"><%= l(date, format: :long) %></h2>
+            <button type="button" class="button secondary compact" aria-label="Copy <%= l(date, format: :long) %> schedule" aria-haspopup="menu" aria-expanded="false" aria-controls="schedule-copy-menu-<%= date %>" data-schedule-copy-target="trigger" data-action="click->schedule-copy#toggle keydown->schedule-copy#triggerKeydown">Copy schedule</button>
+            <div id="schedule-copy-menu-<%= date %>" class="schedule-copy-menu" role="menu" aria-label="Copy schedule format" hidden data-schedule-copy-target="menu" data-action="keydown->schedule-copy#menuKeydown">
+              <button type="button" role="menuitem" data-action="click->schedule-copy#copyList">Copy as list view</button>
+              <button type="button" role="menuitem" data-action="click->schedule-copy#copyJson">Copy as JSON</button>
+            </div>
+            <p class="hint schedule-copy-status" aria-live="polite" data-schedule-copy-target="status"></p>
+          </div>
+          <script type="application/json" data-schedule-copy-target="payload"><%= raw json_escape(copy_schedule.to_json) %></script>
+          <div class="schedule-timetable-scroll">
+            <div class="schedule-timetable" style="--timetable-rows: <%= total_rows %>; --rail-count: <%= rails.size %>; --minute-height: 4px">
+              <div class="schedule-timetable-corner">Time</div>
+              <% rails.each do |rail| %>
+                <div class="schedule-timetable-rail-head">
+                  <%= link_to rail.content, organizer_schedule_rail_path(rail) %>
+                  <span><%= pluralize(rail.schedule_slots.size, "item") %></span>
+                </div>
+              <% end %>
+              <div class="schedule-timetable-times" aria-hidden="true">
+                <% (0..total_rows).step(30) do |row| %>
+                  <span style="grid-row: <%= row + 1 %>"><%= (timetable_start + row.minutes).strftime("%H:%M") %></span>
+                <% end %>
+              </div>
+              <% rails.each do |rail| %>
+                <div class="schedule-timetable-rail" aria-label="<%= rail.content %> timetable">
+                  <% rail.schedule_slots.each do |slot| %>
+                    <% row = [ ((slot.starts_at.in_time_zone(zone) - timetable_start) / 1.minute).round, 0 ].max %>
+                    <article class="timetable-slot <%= "talk-slot" if slot.linked_talk? %>" data-start-minute="<%= row %>" data-duration-minutes="<%= slot.duration_minutes %>" style="grid-row: <%= row + 1 %> / span <%= slot.duration_minutes %>">
+                      <details class="timetable-slot-details">
+                        <summary class="timetable-slot-title" title="<%= slot.content %>"><%= slot.content %></summary>
+                        <div class="timetable-slot-detail">
+                          <strong><%= slot.content %></strong>
+                          <p><%= slot.starts_at.in_time_zone(zone).strftime("%H:%M") %>–<%= slot.ends_at.in_time_zone(zone).strftime("%H:%M") %> · <%= pluralize(slot.duration_minutes, "minute") %></p>
+                          <%= link_to "Edit agenda item", edit_organizer_schedule_rail_schedule_slot_path(rail, slot) %>
+                        </div>
+                      </details>
+                      <span class="visually-hidden"><%= slot.starts_at.in_time_zone(zone).strftime("%H:%M") %>–<%= slot.ends_at.in_time_zone(zone).strftime("%H:%M") %>, <%= pluralize(slot.duration_minutes, "minute") %>, <%= slot.content %><%= ", #{slot.proposal.speaker_profile.name}, #{slot.proposal.session_format.name}" if slot.proposal %></span>
+                    </article>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </section>
+      <% end %>
+    <% else %>
+      <div class="card empty-state">
+        <h2>No schedule rails yet</h2>
+        <p>Create a rail for each day, room, or program stream.</p>
+      </div>
+    <% end %>
+  </div>
+</section>

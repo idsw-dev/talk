@@ -1,0 +1,138 @@
+<% page_title("Edit Proposal") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Proposal editor</p>
+        <h1><%= @proposal.title.presence || "Untitled proposal" %></h1>
+      </div>
+      <div class="button-row">
+        <%= link_to "Preview submission", preview_speaker_proposal_path(@proposal), class: "button blue" %>
+        <%= link_to "Dashboard", speaker_dashboard_path, class: "button blue" %>
+      </div>
+    </div>
+
+    <% if current_conference.cfp_closed? %>
+      <div class="deadline-passed" role="status">
+        <h2>The submission deadline has passed</h2>
+        <p>This proposal is saved as a draft, but it can no longer be changed or submitted.</p>
+        <%= link_to "View your proposals", speaker_dashboard_path, class: "button blue" %>
+      </div>
+    <% elsif @proposal.errors.any? %>
+      <div class="flash alert"><%= @proposal.errors.full_messages.to_sentence %></div>
+    <% end %>
+
+    <% unless current_conference.cfp_closed? %>
+      <%= form_with model: @proposal, url: speaker_proposal_path(@proposal), class: "form-panel" do |form| %>
+      <% if @cfp_setting&.blind_review_enabled? %>
+        <section class="panel">
+          <h3>Blind review note</h3>
+          <p class="muted">Reviewer-facing proposal content should stand on its own and avoid speaker names, employer names, or private contact details. Speaker profile and co-speaker identity stay organizer-only before shortlist.</p>
+        </section>
+      <% end %>
+
+      <div class="grid two">
+        <div class="field"><%= form.label :title %><%= form.text_field :title %><%= field_errors(@proposal, :title) %></div>
+        <div class="field"><%= form.label :session_format_id, "Format" %><%= form.collection_select :session_format_id, @formats, :id, :display_name, include_blank: "Choose format" %><%= field_errors(@proposal, :session_format) %></div>
+        <div class="field"><%= form.label :track_id, "Track" %><%= form.collection_select :track_id, @tracks, :id, :name, include_blank: "Choose track" %><%= field_errors(@proposal, :track) %></div>
+        <div class="field"><%= form.label :audience_level_id, "Audience level" %><%= form.collection_select :audience_level_id, @levels, :id, :name, include_blank: "Choose level" %><%= field_errors(@proposal, :audience_level) %></div>
+        <div class="field">
+          <%= form.label :proposal_tag_ids, "Tags" %>
+          <div class="pill-row">
+            <%= form.collection_check_boxes :proposal_tag_ids, @tags, :id, :name do |box| %>
+              <label class="pill"><%= box.check_box %> <%= box.text %></label>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <div class="field"><%= form.label :abstract %><%= form.text_area :abstract %><%= field_errors(@proposal, :abstract) %></div>
+      <div class="field">
+        <%= form.label :excerpt_summary, "Excerpt summary" %>
+        <p class="hint">A short description for the event website and talk introduction. Maximum 160 characters.</p>
+        <%= form.text_area :excerpt_summary, maxlength: 160, rows: 3 %>
+        <%= field_errors(@proposal, :excerpt_summary) %>
+      </div>
+      <div class="field"><%= form.label :audience %><%= form.text_area :audience %><%= field_errors(@proposal, :audience) %></div>
+      <div class="field"><%= form.label :key_takeaways %><%= form.text_area :key_takeaways %><%= field_errors(@proposal, :key_takeaways) %></div>
+
+      <section class="panel" data-controller="nested-rows" data-nested-rows-max-value="5" data-nested-rows-label-value="links">
+        <h3>Supporting links</h3>
+        <p class="hint">Attach up to 5 links. Use full URLs starting with http or https. Links are hidden from reviewers when blind review is enabled.</p>
+        <%= field_errors(@proposal, :proposal_links) %>
+        <div class="nested-rows" data-nested-rows-target="container">
+          <%= form.fields_for :proposal_links do |link_form| %>
+            <%= render "proposal_link_fields", link_form: link_form %>
+          <% end %>
+        </div>
+        <template data-nested-rows-target="template">
+          <%= form.fields_for :proposal_links, ProposalLink.new(position: @proposal.proposal_links.size), child_index: "NEW_RECORD" do |link_form| %>
+            <%= render "proposal_link_fields", link_form: link_form %>
+          <% end %>
+        </template>
+        <div class="button-row">
+          <button type="button" class="button blue" data-nested-rows-target="addButton" data-action="nested-rows#add">Add link</button>
+          <span class="hint" data-nested-rows-target="counter"></span>
+        </div>
+      </section>
+
+      <section class="panel" data-controller="nested-rows" data-nested-rows-max-value="3" data-nested-rows-label-value="co-speakers">
+        <h3>Co-speakers</h3>
+        <p class="hint">Co-speaker identity stays out of reviewer-facing views before shortlist. Email is optional, but must be valid when provided.</p>
+        <div class="nested-rows" data-nested-rows-target="container">
+          <%= form.fields_for :co_speakers do |speaker_form| %>
+            <%= render "co_speaker_fields", speaker_form: speaker_form %>
+          <% end %>
+        </div>
+        <template data-nested-rows-target="template">
+          <%= form.fields_for :co_speakers, CoSpeaker.new(position: @proposal.co_speakers.size), child_index: "NEW_RECORD" do |speaker_form| %>
+            <%= render "co_speaker_fields", speaker_form: speaker_form %>
+          <% end %>
+        </template>
+        <div class="button-row">
+          <button type="button" class="button blue" data-nested-rows-target="addButton" data-action="nested-rows#add">Add co-speaker</button>
+          <span class="hint" data-nested-rows-target="counter"></span>
+        </div>
+      </section>
+
+      <% if @questions.any? %>
+        <section class="panel">
+          <h3>Custom questions</h3>
+          <div class="grid">
+            <% @questions.each do |question| %>
+              <% answer = @proposal.answer_for(question) %>
+              <div class="field">
+                <label for="answer_<%= question.id %>"><%= question.label %><%= " *" if question.required? %></label>
+                <% if question.help_text.present? %><p class="hint"><%= question.help_text %></p><% end %>
+                <% case question.question_type %>
+                <% when "long_text" %>
+                  <%= text_area_tag "answers[#{question.id}]", answer&.answer_text, id: "answer_#{question.id}" %>
+                <% when "single_select" %>
+                  <%= select_tag "answers[#{question.id}]", options_from_collection_for_select(question.custom_question_options.active, :value, :label, answer&.answer_text), include_blank: "Choose one", id: "answer_#{question.id}" %>
+                <% when "multi_select" %>
+                  <%= select_tag "answers[#{question.id}][]", options_from_collection_for_select(question.custom_question_options.active, :value, :label, Array(answer&.answer_json&.dig("values"))), multiple: true, id: "answer_#{question.id}" %>
+                <% when "checkbox" %>
+                  <label class="pill"><%= check_box_tag "answers[#{question.id}]", "1", answer&.answer_text == "1", id: "answer_#{question.id}" %> Yes</label>
+                <% when "url" %>
+                  <%= url_field_tag "answers[#{question.id}]", answer&.answer_text, id: "answer_#{question.id}" %>
+                <% else %>
+                  <%= text_field_tag "answers[#{question.id}]", answer&.answer_text, id: "answer_#{question.id}" %>
+                <% end %>
+                <% if @answer_errors&.dig(question.id).present? %>
+                  <p class="field-error"><%= @answer_errors[question.id].to_sentence %></p>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+
+      <div class="button-row">
+        <%= form.submit "Save draft" %>
+        <%= link_to "Preview submission", preview_speaker_proposal_path(@proposal), class: "button blue" %>
+      </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,52 @@
+<main class="band"><div class="shell">
+  <div class="section-head"><div><p class="eyebrow"><%= access_level.capitalize %> API</p><h1>API keys</h1><p class="muted">Keys grant <%= access_level %> API access for this conference and expire six months after creation. Store a new key now; it cannot be shown again.</p></div></div>
+
+  <% if @new_api_key %>
+    <section class="panel api-key-reveal">
+      <h2>Copy your new API key</h2>
+      <p class="field-warning">This is the only time the full key will be displayed.</p>
+      <pre><code><%= @new_api_key %></code></pre>
+    </section>
+  <% end %>
+
+  <section class="panel">
+    <%= form_with url: api_keys_path, class: "form-panel" do |form| %>
+      <div class="field"><%= form.label :name, "Key name" %><%= form.text_field :name, required: true, maxlength: 80, placeholder: "Local CLI" %></div>
+      <%= form.submit "Generate API key" %>
+    <% end %>
+  </section>
+
+  <section class="panel api-key-example">
+    <h2>Use it with curl</h2>
+    <p class="muted">Set the key in your shell, then call the <%= access_level %> endpoint.</p>
+    <pre><code>export IDSW_API_KEY='<%= @new_api_key || "paste-key-here" %>'
+curl --fail-with-body \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer $IDSW_API_KEY" \
+  <%= request.base_url %>/api/v1/<%= access_level %>/proposals</code></pre>
+    <% if access_level == "reviewer" %>
+      <p><%= link_to "Inspect the reviewer API response", api_v1_reviewer_proposals_path(format: :json), class: "button", target: "_blank", rel: "noopener" %></p>
+      <p class="hint">This uses your current session and the same redacted serializer as a reviewer key.</p>
+    <% end %>
+  </section>
+
+  <section class="panel api-skill-prompt" data-controller="clipboard">
+    <div class="section-minihead">
+      <div><h2>Create an agent skill</h2><p class="muted">Copy this prompt into your coding agent to create the same <%= access_level %> review skill.</p></div>
+      <button type="button" class="button blue" data-action="clipboard#copy">Copy prompt</button>
+    </div>
+    <pre data-clipboard-target="source"><code><%= api_skill_prompt(access_level) %></code></pre>
+    <p class="hint" data-clipboard-target="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Existing keys</h2>
+    <% if @api_keys.any? %>
+      <% @api_keys.each do |api_key| %>
+        <div class="list-row"><div><strong><%= api_key.name %></strong><p class="hint"><code><%= api_key.token_prefix %>…</code> · Expires <%= api_key.expires_at.to_fs(:long) %><% if api_key.last_used_at %> · Last used <%= api_key.last_used_at.to_fs(:long) %><% end %></p><span class="pill <%= "danger" unless api_key.active? %>"><%= api_key.revoked_at? ? "Revoked" : (api_key.active? ? "Active" : "Expired") %></span></div><% if api_key.active? %><%= button_to "Revoke", api_key_path.call(api_key), method: :delete, class: "button danger" %><% end %></div>
+      <% end %>
+    <% else %>
+      <p class="muted">No API keys yet.</p>
+    <% end %>
+  </section>
+</div></main>

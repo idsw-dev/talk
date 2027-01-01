@@ -1,0 +1,152 @@
+<% page_title("Organizer Setup") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer setup</p>
+        <h1>Configure the CFP.</h1>
+      </div>
+      <div class="button-row">
+        <%= link_to "Preview public CFP", public_cfp_path(@conference.slug), class: "button blue" %>
+        <% if @cfp_setting.published_at.present? %>
+          <%= button_to "Unpublish", unpublish_organizer_setup_path, method: :post, class: "button danger" %>
+        <% else %>
+          <%= button_to "Publish", publish_organizer_setup_path, method: :post, class: "button" %>
+        <% end %>
+      </div>
+    </div>
+
+    <section class="panel setup-checklist">
+      <div>
+        <h3>Publish checklist</h3>
+        <p class="hint">Publishing is blocked until every required setup item is complete.</p>
+      </div>
+      <div class="grid two">
+        <% @setup_checklist.each do |item| %>
+          <div class="checklist-item">
+            <span class="status-dot <%= item[:complete] ? "complete" : "blocked" %>" aria-hidden="true"></span>
+            <div>
+              <strong><%= item[:label] %></strong>
+              <p class="hint"><%= item[:detail] %></p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <%= form_with model: @conference, url: organizer_setup_path, method: :patch, class: "form-panel" do |form| %>
+      <section class="panel">
+        <h3>Conference basics</h3>
+        <div class="grid two">
+          <div class="field"><%= form.label :name %><%= form.text_field :name, required: true %></div>
+          <div class="field"><%= form.label :slug %><%= form.text_field :slug, required: true %></div>
+          <div class="field"><%= form.label :starts_on %><%= form.date_field :starts_on %></div>
+          <div class="field"><%= form.label :ends_on %><%= form.date_field :ends_on %></div>
+          <div class="field"><%= form.label :location_name %><%= form.text_field :location_name %></div>
+          <div class="field"><%= form.label :timezone %><%= form.text_field :timezone %></div>
+          <div class="field"><%= form.label :contact_email %><%= form.email_field :contact_email %></div>
+          <div class="field">
+            <%= form.label :submission_notification_email, "Organizer notification email" %>
+            <%= form.email_field :submission_notification_email %>
+            <p class="hint">Receives proposal updates and final speaker invitation responses.</p>
+            <p class="hint">Receives notifications when a proposal is submitted, edited after submission, or retracted.</p>
+          </div>
+        </div>
+        <div class="field"><%= form.label :description %><%= form.text_area :description %></div>
+      </section>
+
+      <%= fields_for :cfp_setting, @cfp_setting do |cfp| %>
+        <section class="panel">
+          <h3>CFP settings</h3>
+          <div class="grid two">
+            <div class="field"><%= cfp.label :public_title %><%= cfp.text_field :public_title %></div>
+            <div class="field"><%= cfp.label :blind_review_enabled %><label class="pill"><%= cfp.check_box :blind_review_enabled %> Blind review enabled</label></div>
+            <div class="field"><%= cfp.label :opens_at %><%= cfp.datetime_local_field :opens_at %></div>
+            <div class="field"><%= cfp.label :closes_at %><%= cfp.datetime_local_field :closes_at %></div>
+            <div class="field"><%= cfp.label :edit_deadline_at %><%= cfp.datetime_local_field :edit_deadline_at %></div>
+          </div>
+          <div class="field"><%= cfp.label :public_intro %><p class="hint">Markdown supported.</p><%= cfp.text_area :public_intro %></div>
+          <div class="field"><%= cfp.label :eligibility_notes %><p class="hint">Markdown supported.</p><%= cfp.text_area :eligibility_notes %></div>
+          <div class="field"><%= cfp.label :review_process_notes %><p class="hint">Markdown supported.</p><%= cfp.text_area :review_process_notes %></div>
+        </section>
+      <% end %>
+
+      <section class="panel">
+        <h3>Fixed proposal options</h3>
+        <div class="grid two">
+          <div class="field"><%= label_tag :tracks_text, "Tracks, one per line" %><%= text_area_tag :tracks_text, @tracks_text %></div>
+          <div class="field"><%= label_tag :formats_text, "Formats, one per line. Use Name|minutes; duration is required." %><%= text_area_tag :formats_text, @formats_text %></div>
+          <div class="field"><%= label_tag :levels_text, "Audience levels, one per line" %><%= text_area_tag :levels_text, @levels_text %></div>
+          <div class="field"><%= label_tag :tags_text, "Tags, one per line" %><%= text_area_tag :tags_text, @tags_text %></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Add custom question</h3>
+        <div class="grid two">
+          <div class="field"><%= label_tag "custom_question[label]", "Label" %><%= text_field_tag "custom_question[label]" %></div>
+          <div class="field"><%= label_tag "custom_question[question_type]", "Type" %><%= select_tag "custom_question[question_type]", options_for_select(CustomQuestion::TYPES) %></div>
+          <div class="field"><%= label_tag "custom_question[visibility]", "Visibility" %><%= select_tag "custom_question[visibility]", options_for_select(CustomQuestion::VISIBILITIES) %></div>
+          <div class="field"><%= label_tag "custom_question[required]", "Required" %><label class="pill"><%= check_box_tag "custom_question[required]", "1" %> Required</label></div>
+        </div>
+        <div class="field"><%= label_tag "custom_question[help_text]", "Help text" %><%= text_area_tag "custom_question[help_text]" %></div>
+        <div class="field"><%= label_tag "custom_question[options_text]", "Options for select questions, one per line" %><%= text_area_tag "custom_question[options_text]" %></div>
+      </section>
+
+      <% if @custom_questions.any? %>
+        <section class="panel">
+          <h3>Manage custom questions</h3>
+          <p class="hint">Answered questions can be renamed, reordered, or deactivated, but their type and options stay locked to preserve submitted answers.</p>
+          <% @custom_questions.each do |question| %>
+            <% locked = !question.editable_type_and_options? %>
+            <div class="question-editor">
+              <div class="grid two">
+                <div class="field">
+                  <%= label_tag "custom_questions_#{question.id}_label", "Label" %>
+                  <%= text_field_tag "custom_questions[#{question.id}][label]", question.label, id: "custom_questions_#{question.id}_label" %>
+                </div>
+                <div class="field">
+                  <%= label_tag "custom_questions_#{question.id}_position", "Position" %>
+                  <%= number_field_tag "custom_questions[#{question.id}][position]", question.position, id: "custom_questions_#{question.id}_position", min: 0 %>
+                </div>
+                <div class="field">
+                  <%= label_tag "custom_questions_#{question.id}_question_type", "Type" %>
+                  <%= select_tag "custom_questions[#{question.id}][question_type]", options_for_select(CustomQuestion::TYPES, question.question_type), id: "custom_questions_#{question.id}_question_type", disabled: locked %>
+                </div>
+                <div class="field">
+                  <%= label_tag "custom_questions_#{question.id}_visibility", "Visibility" %>
+                  <%= select_tag "custom_questions[#{question.id}][visibility]", options_for_select(CustomQuestion::VISIBILITIES, question.visibility), id: "custom_questions_#{question.id}_visibility" %>
+                </div>
+              </div>
+              <div class="field">
+                <%= label_tag "custom_questions_#{question.id}_help_text", "Help text" %>
+                <%= text_area_tag "custom_questions[#{question.id}][help_text]", question.help_text, id: "custom_questions_#{question.id}_help_text" %>
+              </div>
+              <div class="field">
+                <%= label_tag "custom_questions_#{question.id}_options_text", "Options" %>
+                <%= text_area_tag "custom_questions[#{question.id}][options_text]", question.custom_question_options.active.map(&:label).join("\n"), id: "custom_questions_#{question.id}_options_text", disabled: locked %>
+                <% if locked %><p class="hint">Options are locked because this question already has answers.</p><% end %>
+              </div>
+              <% if @cfp_setting.blind_review_enabled? && question.visibility == "reviewer_visible" %>
+                <p class="field-warning">Reviewer-visible questions should not request speaker identity or affiliation while blind review is enabled.</p>
+              <% end %>
+              <div class="pill-row">
+                <label class="pill"><%= check_box_tag "custom_questions[#{question.id}][required]", "1", question.required? %> Required</label>
+                <label class="pill danger"><%= check_box_tag "custom_questions[#{question.id}][deactivate]", "1" %> Deactivate</label>
+                <span class="pill"><%= question.proposal_answers.count %> answers</span>
+              </div>
+            </div>
+          <% end %>
+        </section>
+      <% else %>
+        <section class="panel">
+          <h3>No custom questions yet</h3>
+          <p class="muted">Add custom questions only for information that cannot be captured by the standard proposal fields. Keep reviewer-visible questions free of identity prompts while blind review is enabled.</p>
+        </section>
+      <% end %>
+
+      <%= form.submit "Save setup" %>
+    <% end %>
+  </div>
+</section>

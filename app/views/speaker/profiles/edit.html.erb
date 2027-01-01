@@ -1,0 +1,28 @@
+<% page_title("Speaker Profile") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Speaker profile</p>
+        <h1>Complete your profile before final submission.</h1>
+      </div>
+      <p class="muted">Profile details are available to organizers and hidden from reviewer-facing proposal views before shortlist.</p>
+    </div>
+
+    <%= form_with model: @profile, url: speaker_profile_path, class: "form-panel" do |form| %>
+      <%= hidden_field_tag :return_to, @return_to if @return_to.present? %>
+      <div class="grid two">
+        <div class="field"><%= form.label :name %><%= form.text_field :name, required: true %><%= field_errors(@profile, :name) %></div>
+        <div class="field"><%= form.label :job_title %><%= form.text_field :job_title %></div>
+        <div class="field"><%= form.label :affiliation %><%= form.text_field :affiliation %></div>
+        <div class="field"><%= form.label :location, "Location or timezone" %><%= form.text_field :location, required: true %><%= field_errors(@profile, :location) %></div>
+        <div class="field"><%= form.label :website_url, "Website URL" %><%= form.url_field :website_url %><%= field_errors(@profile, :website_url) %></div>
+        <div class="field"><%= form.label :social_url, "Social URL" %><%= form.url_field :social_url %><%= field_errors(@profile, :social_url) %></div>
+      </div>
+      <div class="field"><%= form.label :bio %><%= form.text_area :bio, required: true %><%= field_errors(@profile, :bio) %></div>
+      <div class="field"><%= form.label :organizer_notes %><%= form.text_area :organizer_notes %></div>
+      <div class="button-row"><%= form.submit "Save profile" %><%= link_to "Back to dashboard", speaker_dashboard_path, class: "button blue" %></div>
+    <% end %>
+  </div>
+</section>

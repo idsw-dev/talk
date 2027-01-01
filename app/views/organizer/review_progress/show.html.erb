@@ -1,0 +1,155 @@
+<% page_title("Review progress") %>
+
+<main class="band review-admin-page">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Review administration</p>
+        <h1>Review progress</h1>
+        <p class="muted">See where coverage is thin, who is blocked, and which submissions need committee discussion.</p>
+      </div>
+      <%= link_to "Compare submissions", review_administration_submissions_path, class: "button blue" %>
+    </div>
+
+    <section class="metric-grid" aria-label="Review progress summary">
+      <article class="metric-card featured">
+        <p class="metric-label">Overall completion</p>
+        <p class="metric-value"><%= @completion_percentage %><span>%</span></p>
+        <p class="metric-detail"><strong><%= @submitted_count %></strong> of <%= @actionable_assignments %> actionable reviews submitted</p>
+        <div class="progress-track" role="progressbar" aria-label="Overall review completion" aria-valuenow="<%= @completion_percentage %>" aria-valuemin="0" aria-valuemax="100"><span style="width: <%= @completion_percentage %>%"></span></div>
+      </article>
+      <article class="metric-card <%= "needs-attention" if @unreviewed_count.positive? %>">
+        <p class="metric-label">No review yet</p>
+        <p class="metric-value"><%= @unreviewed_count %></p>
+        <p class="metric-detail">of <%= pluralize(@proposal_count, "submission") %> have zero submitted reviews</p>
+      </article>
+      <article class="metric-card">
+        <p class="metric-label">Full coverage</p>
+        <p class="metric-value"><%= @fully_reviewed_count %><span>/<%= @proposal_count %></span></p>
+        <p class="metric-detail">submissions reviewed by every non-conflicted reviewer</p>
+      </article>
+      <article class="metric-card <%= "needs-attention" if @split_decision_count.positive? %>">
+        <p class="metric-label">Split decisions</p>
+        <p class="metric-value"><%= @split_decision_count %></p>
+        <p class="metric-detail">submissions have both positive and negative recommendations</p>
+      </article>
+    </section>
+
+    <div class="distribution-grid">
+      <section class="panel distribution-panel" aria-labelledby="recommendation-heading">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Submitted reviews</p><h2 id="recommendation-heading">Recommendations</h2></div>
+          <strong><%= @recommendation_total %> total</strong>
+        </div>
+        <% if @recommendation_total.positive? %>
+          <% @recommendation_counts.each do |recommendation, count| %>
+            <% share = (count * 100.0 / @recommendation_total).round %>
+            <div class="distribution-row">
+              <span><%= recommendation.humanize %></span>
+              <div class="distribution-bar" aria-hidden="true"><span style="width: <%= share %>%"></span></div>
+              <strong><%= count %> <small><%= share %>%</small></strong>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="muted">Recommendations appear after the first review is submitted.</p>
+        <% end %>
+      </section>
+
+      <section class="panel distribution-panel" aria-labelledby="scores-heading">
+        <div class="panel-heading">
+          <div><p class="eyebrow">All criterion ratings</p><h2 id="scores-heading">Score levels</h2></div>
+          <strong><%= @score_total %> scores</strong>
+        </div>
+        <% if @score_total.positive? %>
+          <% @score_distribution.each do |(label, score), count| %>
+            <% share = (count * 100.0 / @score_total).round %>
+            <div class="distribution-row">
+              <span><%= label %> <small><%= score %></small></span>
+              <div class="distribution-bar score" aria-hidden="true"><span style="width: <%= share %>%"></span></div>
+              <strong><%= count %> <small><%= share %>%</small></strong>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="muted">Score distribution appears after the first review is submitted.</p>
+        <% end %>
+      </section>
+    </div>
+
+    <section class="panel reviewer-completion" aria-labelledby="reviewer-completion-heading">
+      <div class="panel-heading">
+        <div><p class="eyebrow">Committee workload</p><h2 id="reviewer-completion-heading">Reviewer completion</h2></div>
+        <span class="pill"><%= pluralize(@participants.size, "participant") %></span>
+      </div>
+      <div class="reviewer-table-wrap" tabindex="0" aria-label="Scrollable reviewer completion table">
+        <table class="table reviewer-table">
+          <thead><tr><th>Reviewer</th><th>Complete</th><th>Progress</th><th>Waiting</th><th>Conflicts</th></tr></thead>
+          <tbody>
+            <% @participants.each do |participant| %>
+              <% submitted = @reviewer_progress.fetch([ participant.id, "submitted" ], 0) %>
+              <% assigned = @reviewer_progress.fetch([ participant.id, "assigned" ], 0) %>
+              <% in_progress = @reviewer_progress.fetch([ participant.id, "in_progress" ], 0) %>
+              <% conflicted = @reviewer_progress.fetch([ participant.id, "conflicted" ], 0) %>
+              <% actionable = submitted + assigned + in_progress %>
+              <% completion = actionable.positive? ? (submitted * 100.0 / actionable).round : 0 %>
+              <tr>
+                <td><strong><%= participant.email %></strong><br><span class="hint"><%= @participant_roles.fetch(participant.id, []).map(&:humanize).to_sentence %></span></td>
+                <td><strong><%= submitted %>/<%= actionable %></strong><br><span class="hint"><%= completion %>%</span></td>
+                <td class="table-progress"><div class="progress-track" aria-hidden="true"><span style="width: <%= completion %>%"></span></div></td>
+                <td><%= assigned %> queued · <%= in_progress %> started</td>
+                <td><%= conflicted %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="filter-section" aria-labelledby="assignment-filters-heading">
+      <div class="section-minihead"><div><p class="eyebrow">Submission detail</p><h2 id="assignment-filters-heading">Find submissions</h2></div></div>
+      <%= form_with url: organizer_review_progress_path, method: :get, class: "form-panel compact-filters" do |form| %>
+        <div class="grid four">
+          <div class="field"><%= form.label :status %><%= form.select :status, ReviewerAssignment::STATUSES.map { |status| [ status.humanize, status ] }, include_blank: "All statuses", selected: params[:status] %></div>
+          <div class="field"><%= form.label :track_id, "Track" %><%= form.collection_select :track_id, @tracks, :id, :name, include_blank: "All tracks", selected: params[:track_id] %></div>
+          <div class="field"><%= form.label :reviewer_id, "Reviewer" %><%= form.collection_select :reviewer_id, @participants, :id, :email, include_blank: "All reviewers", selected: params[:reviewer_id] %></div>
+          <div class="field"><%= form.label :recommendation %><%= form.select :recommendation, Review::RECOMMENDATIONS.map { |value| [ value.humanize, value ] }, include_blank: "All recommendations", selected: params[:recommendation] %></div>
+          <div class="field"><%= form.label :score_level_id, "Score level" %><%= form.collection_select :score_level_id, @score_levels, :id, :label, include_blank: "All score levels", selected: params[:score_level_id] %></div>
+          <div class="field"><%= form.label :completion, "Reviewer completion" %><%= form.select :completion, [ [ "Complete", "complete" ], [ "Incomplete", "incomplete" ] ], include_blank: "All reviewers", selected: params[:completion] %></div>
+          <div class="field"><%= form.label :minimum_average, "Minimum average score" %><%= form.number_field :minimum_average, value: params[:minimum_average], step: 0.1 %></div>
+        </div>
+        <div class="button-row"><%= form.submit "Apply filters" %><%= link_to "Clear", organizer_review_progress_path, class: "button" %></div>
+      <% end %>
+    </section>
+
+    <section class="assignment-results" aria-live="polite">
+      <div class="results-heading">
+        <p><strong><%= @total_filtered %></strong> submissions match</p>
+        <p class="hint">Showing <%= @range_start %>–<%= @range_end %> of <%= @total_filtered %> · Page <%= @page %> of <%= @total_pages %></p>
+      </div>
+      <% if @proposal_summaries.any? %>
+        <div class="submission-review-list">
+          <% @proposal_summaries.each do |review_summary| %>
+            <%= render "shared/review_submission_summary", review_summary: review_summary %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="empty"><h3>No submissions match</h3><p>Clear a filter to widen the result set.</p></div>
+      <% end %>
+
+      <% if @total_pages > 1 %>
+        <nav class="pagination" aria-label="Review progress pages">
+          <% if @page > 1 %>
+            <%= link_to "Previous", organizer_review_progress_path(@pagination_params.merge("page" => @page - 1)), rel: "prev", class: "button" %>
+          <% else %>
+            <span class="button disabled" aria-disabled="true">Previous</span>
+          <% end %>
+          <span>Page <strong><%= @page %></strong> of <strong><%= @total_pages %></strong></span>
+          <% if @page < @total_pages %>
+            <%= link_to "Next", organizer_review_progress_path(@pagination_params.merge("page" => @page + 1)), rel: "next", class: "button" %>
+          <% else %>
+            <span class="button disabled" aria-disabled="true">Next</span>
+          <% end %>
+        </nav>
+      <% end %>
+    </section>
+  </div>
+</main>

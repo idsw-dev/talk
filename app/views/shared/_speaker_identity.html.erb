@@ -1,0 +1,25 @@
+<% profile = proposal.speaker_profile %>
+<section class="panel speaker-identity" aria-labelledby="speaker-identity-heading">
+  <div class="panel-heading"><div><p class="eyebrow">Blind review is off</p><h2 id="speaker-identity-heading">Speaker identity</h2></div></div>
+  <div class="identity-grid">
+    <div>
+      <h3><%= profile.name %></h3>
+      <% role = [ profile.job_title, profile.affiliation ].compact_blank.join(" · ") %>
+      <% if role.present? %><p><strong><%= role %></strong></p><% end %>
+      <% if profile.location.present? %><p class="hint"><%= profile.location %></p><% end %>
+      <%= simple_format(profile.bio.presence || "No bio provided.") %>
+      <% profile_links = [ profile.website_url, profile.social_url ].compact_blank %>
+      <% if profile_links.any? %><p><% profile_links.each do |url| %><%= link_to url, url, rel: "noopener noreferrer", target: "_blank" %><br><% end %></p><% end %>
+    </div>
+    <div>
+      <% if proposal.co_speakers.any? %>
+        <h3>Co-speakers</h3>
+        <% proposal.co_speakers.each do |speaker| %><p><strong><%= speaker.name %></strong><% if speaker.affiliation.present? %><br><span class="hint"><%= speaker.affiliation %></span><% end %></p><% end %>
+      <% end %>
+      <% if proposal.proposal_links.any? %>
+        <h3>Supporting links</h3>
+        <% proposal.proposal_links.each do |link| %><p><%= link_to link.label.presence || link.url, link.url, rel: "noopener noreferrer", target: "_blank" %></p><% end %>
+      <% end %>
+    </div>
+  </div>
+</section>

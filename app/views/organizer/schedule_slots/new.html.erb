@@ -1,0 +1,5 @@
+<% page_title("Add agenda item") %>
+<section class="band schedule-page"><div class="shell narrow">
+  <div class="section-head"><div><p class="eyebrow"><%= @schedule_rail.content %></p><h1>Add agenda item</h1><p class="muted">The item will be added to the end. You can reorder it on the rail.</p></div></div>
+  <%= render "form", schedule_rail: @schedule_rail, schedule_slot: @schedule_slot, accepted_talks: @accepted_talks, assigned_talk_ids: @assigned_talk_ids %>
+</div></section>

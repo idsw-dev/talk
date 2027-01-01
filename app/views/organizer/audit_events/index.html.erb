@@ -1,0 +1,69 @@
+<% page_title("Audit Events") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer</p>
+        <h1>Audit events</h1>
+      </div>
+      <%= link_to "Setup", edit_organizer_setup_path, class: "button blue" %>
+    </div>
+
+    <%= form_with url: organizer_audit_events_path, method: :get, class: "form-panel" do |form| %>
+      <div class="grid three">
+        <div class="field"><%= form.label :action_name, "Action" %><%= form.text_field :action_name, value: params[:action_name] %></div>
+        <div class="field"><%= form.label :actor_type %><%= form.text_field :actor_type, value: params[:actor_type] %></div>
+        <div class="field"><%= form.label :target_type %><%= form.text_field :target_type, value: params[:target_type] %></div>
+        <div class="field"><%= form.label :from %><%= form.date_field :from, value: params[:from] %></div>
+        <div class="field"><%= form.label :to %><%= form.date_field :to, value: params[:to] %></div>
+      </div>
+      <%= form.submit "Filter" %>
+    <% end %>
+
+    <% if @audit_events.any? %>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Action</th>
+            <th>Actor</th>
+            <th>Target</th>
+            <th>Metadata</th>
+            <th>Snapshots</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @audit_events.each do |event| %>
+            <tr>
+              <td><%= l(event.created_at, format: :short) %></td>
+              <td>
+                <%= event.action %>
+                <% if event.snapshot_truncated? %><p><span class="pill amber">truncated</span></p><% end %>
+              </td>
+              <td><%= [event.actor_type, event.actor_id].compact.join("#").presence || "system" %></td>
+              <td><%= [event.target_type, event.target_id].compact.join("#").presence || "-" %></td>
+              <td><pre class="audit-preview"><%= audit_json_preview(event.metadata_json) %></pre></td>
+              <td>
+                <% if event.sensitive_submitted_rating_edit? && !event.sensitive_snapshots_visible_to?(current_user) %>
+                  <p class="hint">Private rating values are visible only to the rating author.</p>
+                <% else %>
+                  <details>
+                    <summary>Before</summary>
+                    <pre class="audit-preview"><%= audit_json_preview(event.before_snapshot_json) %></pre>
+                  </details>
+                  <details>
+                    <summary>After</summary>
+                    <pre class="audit-preview"><%= audit_json_preview(event.after_snapshot_json) %></pre>
+                  </details>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <div class="empty">No audit events match these filters.</div>
+    <% end %>
+  </div>
+</section>

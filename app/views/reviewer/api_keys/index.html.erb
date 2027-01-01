@@ -1,0 +1,2 @@
+<% content_for :title, "Reviewer API keys · IDSW Talks" %>
+<%= render "api_keys/index", access_level: "reviewer", api_keys_path: reviewer_api_keys_path, api_key_path: ->(api_key) { reviewer_api_key_path(api_key) } %>

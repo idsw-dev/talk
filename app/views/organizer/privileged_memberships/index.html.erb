@@ -1,0 +1,135 @@
+<% content_for :title, "Organizer access · IDSW Talks" %>
+
+<main class="band membership-page">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer administration</p>
+        <h1>Organizer access</h1>
+        <p class="muted">Invite organizers and remove access without deleting accounts or historical work. Every change requires a fresh passkey check and appears in the audit log.</p>
+      </div>
+      <div class="membership-count" aria-label="Organizer-capable membership count">
+        <strong><%= @organizer_roles.size %></strong>
+        <span>organizer-capable <%= "membership".pluralize(@organizer_roles.size) %></span>
+      </div>
+    </div>
+
+    <section class="membership-layout" aria-label="Organizer membership management">
+      <div class="panel membership-list">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Current access</p>
+            <h2>Active organizers</h2>
+          </div>
+          <strong><%= pluralize(@organizer_roles.size, "membership") %></strong>
+        </div>
+
+        <% @organizer_roles.each do |role| %>
+          <% retains_access = role.user.user_roles.where(conference: current_conference, role: %w[owner organizer]).where.not(id: role.id).exists? %>
+          <article class="membership-row">
+            <div class="membership-identity">
+              <strong><%= role.user.email %></strong>
+              <div class="pill-row">
+                <span class="pill"><%= role.role.humanize %></span>
+                <% if role.user_id == current_user.id %><span class="pill amber">You</span><% end %>
+              </div>
+              <% if role.role == "organizer" %>
+                <p class="hint"><%= retains_access ? "Removing this membership keeps organizer access through the owner's role." : "Removing access keeps this account and all proposals, reviews, assignments, comments, and audit history." %></p>
+                <% open_assignment_count = role.user.reviewer_assignments.where(conference: current_conference, status: %w[assigned in_progress]).count %>
+                <% if open_assignment_count.positive? %><p class="field-warning"><%= pluralize(open_assignment_count, "open review assignment") %> will stay assigned but this user cannot work on <%= open_assignment_count == 1 ? "it" : "them" %> without another eligible role.</p><% end %>
+              <% else %>
+                <p class="hint">Owners have organizer access and retain separate last-owner protection.</p>
+              <% end %>
+            </div>
+
+            <div class="membership-actions">
+              <% if role.user_id == current_user.id %>
+                <button class="button danger" type="button" disabled>Cannot remove yourself</button>
+              <% elsif role.role == "owner" && !current_user.role?(:owner, current_conference) %>
+                <button class="button" type="button" disabled>Owner protected</button>
+              <% else %>
+                <%= button_to "Remove #{role.role}", organizer_privileged_membership_path(role.user, role: role.role),
+                  method: :delete,
+                  class: "button danger",
+                  form: { data: { turbo_confirm: retains_access ? "Remove the #{role.role} membership for #{role.user.email}? Their other membership will continue to grant organizer access." : "Remove #{role.role} access for #{role.user.email}? Organizer web and API access ends immediately. The account and all historical work are retained; open review assignments stay assigned." } } %>
+              <% end %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+
+      <aside class="form-panel membership-invite">
+        <div>
+          <p class="eyebrow">Add access</p>
+          <h2>Invite an organizer</h2>
+          <p class="muted">The invitation is valid for 24 hours. The recipient must sign in with the invited email and enroll a passkey before access activates.</p>
+        </div>
+        <%= form_with url: organizer_privileged_memberships_path, class: "membership-invite-form" do |form| %>
+          <%= form.hidden_field :role, value: "organizer" %>
+          <div class="field">
+            <%= form.label :email, "Email address" %>
+            <%= form.email_field :email, required: true, autocomplete: "email", placeholder: "organizer@example.com" %>
+          </div>
+          <%= form.submit "Send organizer invitation" %>
+        <% end %>
+        <p class="hint">Sending a new invitation to the same address revokes its previous pending invitation.</p>
+      </aside>
+    </section>
+
+    <section class="panel pending-invitations">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Awaiting acceptance</p>
+          <h2>Pending organizer invitations</h2>
+        </div>
+        <strong><%= pluralize(@pending_organizer_invitations.size, "invitation") %></strong>
+      </div>
+
+      <% if @pending_organizer_invitations.any? %>
+        <% @pending_organizer_invitations.each do |invitation| %>
+          <div class="list-row">
+            <div>
+              <strong><%= invitation.email %></strong>
+              <p class="hint">Invited <%= time_ago_in_words(invitation.created_at) %> ago · expires <%= l(invitation.expires_at, format: :long) %></p>
+            </div>
+            <%= button_to "Revoke invitation", revoke_invitation_organizer_privileged_memberships_path(invitation_id: invitation.id),
+              class: "button danger",
+              form: { data: { turbo_confirm: "Revoke the pending organizer invitation for #{invitation.email}? The invitation link will stop working immediately." } } %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="empty-state">No organizer invitations are pending.</p>
+      <% end %>
+    </section>
+
+    <% if current_user.role?(:owner, current_conference) %>
+      <details class="panel secondary-access">
+        <summary>Other privileged access</summary>
+        <p class="muted">Promote an existing organizer to owner or manage program-lead access.</p>
+        <%= form_with url: organizer_privileged_memberships_path, class: "form-panel" do |form| %>
+          <div class="grid two">
+            <div class="field"><%= form.label :email, "Email address" %><%= form.email_field :email, required: true %></div>
+            <div class="field"><%= form.label :role %><%= form.select :role, [ [ "Program lead invitation", "program_lead" ], [ "Promote existing organizer to owner", "owner" ] ] %></div>
+          </div>
+          <%= form.submit "Invite or promote" %>
+        <% end %>
+
+        <% @other_roles.each do |role| %>
+          <div class="list-row">
+            <div><strong><%= role.user.email %></strong><span class="pill">Program lead</span></div>
+            <%= button_to "Remove role", organizer_privileged_membership_path(role.user, role: role.role), method: :delete, class: "button danger" %>
+          </div>
+        <% end %>
+
+        <% @other_invitations.each do |invitation| %>
+          <div class="list-row">
+            <div><strong><%= invitation.email %></strong><p class="hint">Program lead · <%= invitation.accepted_at? ? "Accepted" : invitation.revoked_at? ? "Revoked" : invitation.expires_at.future? ? "Pending" : "Expired" %></p></div>
+            <% if invitation.accepted_at.nil? && invitation.revoked_at.nil? && invitation.expires_at.future? %>
+              <%= button_to "Revoke invitation", revoke_invitation_organizer_privileged_memberships_path(invitation_id: invitation.id), class: "button danger" %>
+            <% end %>
+          </div>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+</main>

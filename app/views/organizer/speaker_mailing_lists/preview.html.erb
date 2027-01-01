@@ -1,0 +1,18 @@
+<% content_for :title, "Review speaker email · IDSW Talks" %>
+<main class="band mailing-page"><div class="shell">
+  <%= link_to "Back to list and message", organizer_speaker_mailing_list_path(@list) %>
+  <h1>Review speaker email</h1>
+  <% if @snapshot["reply_to"].present? %><p>Replies go to <strong><%= @snapshot["reply_to"] %></strong>.</p><% end %>
+  <div class="mailing-review-grid">
+    <section class="panel"><h2><%= @snapshot.fetch("subject") %></h2><div class="prose mailing-email-preview"><%= render_markdown(@snapshot.fetch("body")) %></div>
+      <details><summary>Plain text copy</summary><pre class="mailing-text-preview"><%= @snapshot.fetch("body") %></pre></details>
+    </section>
+    <section class="panel"><h2><%= pluralize(@snapshot.fetch("recipients").size, "recipient") %></h2>
+      <ul><% @snapshot.fetch("recipients").each do |name, email| %><li><%= name %> &lt;<%= email %>&gt;</li><% end %></ul>
+      <p>Each person gets a separate email. This sends the saved message to every person shown above.</p>
+      <%= form_with url: send_email_organizer_speaker_mailing_list_path(@list) do |form| %>
+        <%= form.hidden_field :confirmation, value: @confirmation %><%= form.submit "Confirm and send emails" %>
+      <% end %>
+    </section>
+  </div>
+</div></main>

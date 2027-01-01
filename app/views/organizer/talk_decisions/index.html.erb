@@ -1,0 +1,120 @@
+<% page_title("Talk decisions") %>
+
+<section class="band talk-decisions-page" data-controller="talk-selection" data-action="turbo:before-cache@document->talk-selection#clear">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Organizer</p>
+        <h1>Talk decisions</h1>
+        <p class="hint">Save decisions before you send email. A sent acceptance starts a two-day confirmation period.</p>
+      </div>
+      <%= link_to "Email deliveries", organizer_email_deliveries_path, class: "button blue" %>
+    </div>
+
+    <%= form_with url: organizer_talk_decisions_path, method: :get, class: "form-panel compact-filters panel", data: { action: "change->talk-selection#clear submit->talk-selection#clear" } do |form| %>
+      <div class="field">
+        <%= form.label :session_format_id, "Talk type" %>
+        <%= form.collection_select :session_format_id, @session_formats, :id, :display_name, { include_blank: "All talk types", selected: @filter_params[:session_format_id] } %>
+      </div>
+      <div class="field">
+        <%= form.label :organizer_decision, "Organizer Decision" %>
+        <%= form.select :organizer_decision, Proposal::DECISIONS.map { |decision| [decision.humanize, decision] }, { include_blank: "All decisions", selected: @filter_params[:organizer_decision] } %>
+      </div>
+      <div class="button-row"><%= form.submit "Apply filters" %><%= link_to "Reset filters", organizer_talk_decisions_path, class: "button blue", data: { action: "talk-selection#clear" } %></div>
+    <% end %>
+
+    <details class="panel message-settings">
+      <summary>Message settings <span class="hint">Edit templates and send a test</span></summary>
+      <div class="message-settings-body">
+      <p class="hint">Use %{speaker_name}, %{proposal_title}, and %{conference_name}. Acceptance messages can use %{confirmation_url}.</p>
+      <%= form_with url: organizer_update_templates_talk_decisions_path(@filter_params), method: :patch, class: "template-form" do %>
+        <div class="template-grid">
+        <% [["talk_generic", @generic_template, "Generic"], ["talk_accepted", @accepted_template, "Acceptance"], ["talk_rejected", @rejected_template, "Rejection"]].each do |key, template, title| %>
+          <fieldset class="question-editor">
+            <legend><%= title %> email</legend>
+            <div class="field"><%= label_tag "email_templates_#{key}_subject", "Subject" %><%= text_field_tag "email_templates[#{key}][subject]", template.subject, id: "email_templates_#{key}_subject", required: true %></div>
+            <div class="field"><%= label_tag "email_templates_#{key}_body", "Message" %><%= text_area_tag "email_templates[#{key}][body]", template.body, id: "email_templates_#{key}_body", required: true %></div>
+          </fieldset>
+        <% end %>
+        </div>
+        <%= submit_tag "Save message settings" %>
+      <% end %>
+      <p class="hint test-recipient">Test recipient: <%= current_user.email %></p>
+      <div class="button-row template-test-actions">
+        <%= button_to "Send generic test", organizer_test_email_talk_decisions_path(**@filter_params, decision: "generic"), method: :post, class: "button blue" %>
+        <%= button_to "Send acceptance test", organizer_test_email_talk_decisions_path(**@filter_params, decision: "accepted"), method: :post, class: "button blue" %>
+        <%= button_to "Send rejection test", organizer_test_email_talk_decisions_path(**@filter_params, decision: "rejected"), method: :post, class: "button blue" %>
+      </div>
+      </div>
+    </details>
+
+    <%# This form posts to two actions, so use a global CSRF token. %>
+    <%= form_with url: organizer_bulk_decide_talk_decisions_path(@filter_params), method: :post, authenticity_token: form_authenticity_token, id: "bulk-talk-decisions", class: "decision-toolbar panel", data: { turbo: false } do %>
+      <% if @proposals.any? %>
+        <div class="toolbar-group">
+          <p role="status" data-talk-selection-target="count">0 of <%= @proposals.size %> filtered talks selected</p>
+          <div class="button-row">
+            <%= button_tag "Select all filtered", type: "button", class: "button blue", data: { action: "talk-selection#selectAll", talk_selection_target: "selectAll" } %>
+            <%= button_tag "Clear selection", type: "button", class: "button blue", disabled: true, data: { action: "talk-selection#clear", talk_selection_target: "clear" } %>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <h2>1. Save decisions</h2>
+          <div class="button-row">
+          <%= button_tag "Accept selected", name: :decision, value: "accepted", class: "button accept" %>
+          <%= button_tag "Reject selected", name: :decision, value: "rejected", class: "button danger" %>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <h2>2. Send email</h2>
+          <div class="button-row">
+          <%= button_tag "Send email selected", formaction: organizer_preview_email_talk_decisions_path(@filter_params), class: "button blue" %>
+        </div>
+          </div>
+      <% end %>
+    <% end %>
+    <% if @proposals.any? %>
+        <div class="table-scroll"><table class="table decision-table">
+          <caption class="visually-hidden">Submitted talks, organizer decisions, and speaker responses</caption>
+          <thead><tr><th><span class="visually-hidden">Select</span></th><th>Talk</th><th>Speaker</th><th>Organizer decision</th><th>Save decision</th><th>Send email</th></tr></thead>
+          <tbody>
+            <% @proposals.each do |proposal| %>
+              <% accepted_talks = proposal.decision == "rejected" ? proposal.author_accepted_submissions.to_a : [] %>
+              <tr>
+                <td><%= check_box_tag "proposal_ids[]", proposal.id, false, form: "bulk-talk-decisions", data: { talk_selection_target: "proposal", action: "change->talk-selection#update" }, aria: { label: "Select #{proposal.title}" } %></td>
+                <td class="decision-talk">
+                  <%= link_to proposal.title, organizer_proposal_path(proposal, **@filter_params, from: "talk_decisions") %>
+                  <p class="decision-talk-type">Talk type: <%= proposal.session_format&.display_name || "Not specified" %></p>
+                  <% if accepted_talks.present? %>
+                    <%= render "accepted_author", references: accepted_talks.map { |talk| [talk.id, talk] } %>
+                  <% end %>
+                </td>
+                <td data-label="Speaker"><%= proposal.speaker_profile.name %></td>
+                <td data-label="Organizer decision"><span class="pill"><%= proposal.decision %></span>
+                  <% if proposal.invitation_response_label.present? %>
+                    <p class="speaker-response"><span class="hint">Speaker response</span><br><strong><%= proposal.invitation_response_label %></strong></p>
+                  <% end %>
+                </td>
+                <td data-label="Save decision"><div class="decision-row-actions">
+                  <%= button_to "Accept", decide_organizer_talk_decision_path(proposal, **@filter_params, decision: "accepted"), method: :patch, class: "button accept" unless proposal.decision == "accepted" %>
+                  <%= button_to "Reject", decide_organizer_talk_decision_path(proposal, **@filter_params, decision: "rejected"), method: :patch, class: "button danger" unless proposal.decision == "rejected" %>
+                </div></td>
+                <td data-label="Send email">
+                  <% if accepted_talks.present? && TalkDecisionDeliveryService.email_type(proposal) == "rejected" %>
+                    <p class="hint">Rejection email will be skipped.</p>
+                  <% end %>
+                  <% if TalkDecisionDeliveryService.email_type(proposal) %>
+                    <%= button_to "Send Email", send_email_organizer_talk_decision_path(proposal, **@filter_params, decision: proposal.decision), method: :post, class: "button blue" %>
+                  <% else %>
+                    <span class="muted">Save a decision first.</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table></div>
+      <% else %>
+        <div class="empty"><% if @filter_params.any? %><h3>No matching talks</h3><p>Change or reset the filters to see more submitted talks.</p><% else %><h3>No submitted talks</h3><p>Submitted talks appear here after speakers submit them.</p><% end %></div>
+    <% end %>
+  </div>
+</section>

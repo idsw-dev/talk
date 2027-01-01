@@ -1,0 +1,29 @@
+<% page_title("Inbox settings") %>
+<main class="band mailing-page"><div class="shell">
+  <%= link_to "Back to inbox", organizer_incoming_emails_path %>
+  <div class="section-head"><div><p class="eyebrow">Organizer</p><h1>Inbox settings</h1></div></div>
+  <div class="mailing-index-grid">
+    <section class="panel"><h2>Receiving email</h2>
+      <%= form_with model: current_conference, url: organizer_inbox_settings_path, class: "form-panel" do |form| %>
+        <div class="field"><%= form.label :inbound_email_address, "Receiving email address" %><%= form.email_field :inbound_email_address, placeholder: "cfp@cfp.idsw.dev" %><p class="hint">Use an address on your Resend receiving domain. The inbox accepts all mail sent to this address. Leave blank to stop new imports.</p></div>
+        <%= form.submit "Save receiving address" %>
+      <% end %>
+      <p>API key: <strong><%= ResendReceivingClient.new.configured? ? "Available" : "Not configured" %></strong>. Receiving access must be enabled for the key.</p>
+      <p>Webhook signing key: <strong><%= ENV["RESEND_WEBHOOK_SECRET"].present? ? "Available" : "Not configured" %></strong>.</p>
+      <p class="hint">Last complete sync: <%= current_conference.inbox_last_synced_at ? l(current_conference.inbox_last_synced_at, format: :long) : "Not yet synced" %>.</p>
+      <% if current_conference.inbox_sync_error.present? %><p class="field-error"><%= current_conference.inbox_sync_error %></p><% end %>
+      <div><%= button_to "Import existing email", organizer_inbox_sync_path, class: "button blue" %></div>
+    </section>
+    <section class="panel" data-controller="organizer-push" data-organizer-push-public-key-value="<%= OrganizerWebPush.configured? ? OrganizerWebPush.public_key : '' %>" data-organizer-push-url-value="<%= organizer_push_subscriptions_path %>">
+      <h2>Notifications on this device</h2>
+      <p>Get an alert when new email arrives. The alert opens the inbox after sign-in. Email content stays inside the app.</p>
+      <p>Use your app’s VAPID public and private keys from <%= link_to "VapidKeys", "https://vapidkeys.com/", target: "_blank", rel: "noopener noreferrer" %>. An administrator must configure the keys on the server first.</p>
+      <p class="hint">On iPhone or iPad, add this app to your Home Screen, open it there, then enable notifications.</p>
+      <p data-organizer-push-target="status" role="status">Checking notification support…</p>
+      <div class="button-row">
+        <button type="button" class="button blue" data-organizer-push-target="enable" data-action="organizer-push#enable" hidden>Enable notifications on this device</button>
+        <button type="button" class="button danger" data-organizer-push-target="disable" data-action="organizer-push#disable" hidden>Disable notifications on this device</button>
+      </div>
+    </section>
+  </div>
+</div></main>

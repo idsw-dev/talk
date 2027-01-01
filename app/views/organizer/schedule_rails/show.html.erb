@@ -1,0 +1,64 @@
+<% page_title(@schedule_rail.content) %>
+<% zone = ActiveSupport::TimeZone[current_conference.timezone] || Time.zone %>
+
+<section class="band schedule-page">
+  <div class="shell">
+    <div class="section-head schedule-head">
+      <div>
+        <p class="eyebrow">Conference schedule · <%= current_conference.timezone %></p>
+        <h1><%= @schedule_rail.content %></h1>
+        <p class="muted"><%= @schedule_rail.starts_at.in_time_zone(zone).to_fs(:long) %> · <%= pluralize(@schedule_slots.size, "agenda item") %></p>
+      </div>
+      <div class="schedule-head-actions">
+        <%= link_to "All rails", organizer_schedule_rails_path, class: "button secondary" %>
+        <%= link_to "Edit rail", edit_organizer_schedule_rail_path(@schedule_rail), class: "button secondary" %>
+        <%= link_to "Add agenda item", new_organizer_schedule_rail_schedule_slot_path(@schedule_rail), class: "button blue" %>
+      </div>
+    </div>
+
+    <div class="schedule-workspace">
+      <div class="schedule-agenda" aria-label="<%= @schedule_rail.content %> agenda">
+        <% if @schedule_slots.any? %>
+          <% @schedule_slots.each_with_index do |slot, index| %>
+            <article class="schedule-slot <%= "talk-slot" if slot.linked_talk? %>">
+              <div class="schedule-time">
+                <strong><%= slot.starts_at.in_time_zone(zone).strftime("%H:%M") %>–<%= slot.ends_at.in_time_zone(zone).strftime("%H:%M") %></strong>
+                <span><%= pluralize(slot.duration_minutes, "minute") %></span>
+              </div>
+              <div class="schedule-slot-content">
+                <div class="pill-row">
+                  <span class="pill"><%= slot.linked_talk? ? "Reviewed talk" : "Agenda item" %></span>
+                  <% if slot.buffer_before_minutes.positive? || slot.buffer_after_minutes.positive? %>
+                    <span class="schedule-gap-label"><%= [slot.buffer_before_minutes.positive? ? "#{slot.buffer_before_minutes} min before" : nil, slot.buffer_after_minutes.positive? ? "#{slot.buffer_after_minutes} min after" : nil].compact.join(" · ") %></span>
+                  <% end %>
+                </div>
+                <h2><%= slot.content %></h2>
+                <% if slot.proposal %><p class="muted"><%= slot.proposal.speaker_profile.name %> · <%= slot.proposal.session_format.name %></p><% end %>
+              </div>
+              <div class="schedule-slot-actions">
+                <div class="schedule-order-actions" aria-label="Reorder <%= slot.content %>">
+                  <%= button_to "↑", move_up_organizer_schedule_rail_schedule_slot_path(@schedule_rail, slot), method: :patch, class: "button secondary compact", disabled: index.zero?, aria: { label: "Move #{slot.content} up" } %>
+                  <%= button_to "↓", move_down_organizer_schedule_rail_schedule_slot_path(@schedule_rail, slot), method: :patch, class: "button secondary compact", disabled: index == @schedule_slots.length - 1, aria: { label: "Move #{slot.content} down" } %>
+                </div>
+                <%= link_to "Edit", edit_organizer_schedule_rail_schedule_slot_path(@schedule_rail, slot), class: "button secondary compact" %>
+              </div>
+            </article>
+          <% end %>
+        <% else %>
+          <div class="card empty-state"><h2>No agenda items yet</h2><p>Add a reviewed talk or a standalone item such as registration, lunch, or a panel.</p></div>
+        <% end %>
+      </div>
+
+      <aside class="card schedule-summary">
+        <p class="eyebrow">Rail summary</p>
+        <dl>
+          <div><dt>Starts</dt><dd><%= @schedule_rail.starts_at.in_time_zone(zone).strftime("%H:%M") %></dd></div>
+          <div><dt>Ends</dt><dd><%= @schedule_rail.ends_at.in_time_zone(zone).strftime("%H:%M") %></dd></div>
+          <div><dt>Items</dt><dd><%= @schedule_slots.size %></dd></div>
+        </dl>
+        <p>Buffers make visible gaps between items. They do not create agenda rows.</p>
+        <%= button_to "Delete rail", organizer_schedule_rail_path(@schedule_rail), method: :delete, class: "button danger", form: { data: { turbo_confirm: "Delete this rail and all its agenda items?" } } %>
+      </aside>
+    </div>
+  </div>
+</section>

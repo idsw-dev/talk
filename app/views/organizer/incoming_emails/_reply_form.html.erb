@@ -1,0 +1,11 @@
+<section class="inbox-compose" aria-label="Write a reply">
+  <h3>Reply</h3>
+  <% if email.status == "imported" && current_conference.inbound_email_address.present? %>
+    <%= form_with url: preview_organizer_incoming_email_replies_path(email), scope: :reply, method: :post, local: true, data: { turbo: false }, class: "inbox-reply-form" do |form| %>
+      <div class="field"><%= form.label :body, "Your reply" %><%= form.text_area :body, value: local_assigns.fetch(:body, ""), rows: 7, required: true, maxlength: 20_000, placeholder: "Write your reply here…" %><p class="hint">Markdown is supported. The original message will appear below your reply. Review the recipient and message before sending.</p></div>
+      <%= form.submit "Review reply" %>
+    <% end %>
+  <% else %>
+    <p class="hint">Import the message and set a receiving address in Inbox settings before replying.</p>
+  <% end %>
+</section>

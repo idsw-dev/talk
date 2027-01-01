@@ -1,0 +1,53 @@
+#!/usr/bin/env ruby
+
+require_relative "../config/environment"
+
+recipient = ARGV.first.to_s.strip.downcase
+
+if recipient.blank? || !recipient.match?(URI::MailTo::EMAIL_REGEXP)
+  warn "Usage: bin/check-email recipient@example.com"
+  exit 64
+end
+
+mode = ENV.fetch("EMAIL_DELIVERY_MODE", Rails.env.production? ? "real" : "simulate")
+provider = ENV.fetch("EMAIL_PROVIDER", "resend")
+from = ENV["DEFAULT_FROM_EMAIL"].presence
+credential_loaded = ENV["RESEND_API_KEY"].present?
+
+puts "Rails environment: #{Rails.env}"
+puts "Delivery mode: #{mode}"
+puts "Provider: #{provider}"
+puts "Sender: #{from || "not set"}"
+puts "RESEND_API_KEY loaded: #{credential_loaded ? "yes" : "no"}"
+
+unless mode == "real" && provider == "resend" && credential_loaded && from
+  warn "Email configuration is incomplete; no message was sent."
+  exit 1
+end
+
+conference = Conference.current
+
+unless conference
+  warn "No conference exists; no message was sent."
+  exit 1
+end
+
+
+delivery = EmailDeliveryService.deliver!(
+  conference: conference,
+  template_key: "login_link",
+  recipient_email: recipient,
+  variables: {
+    login_url: "https://#{ENV.fetch('APP_HOST', 'cfp.idsw.dev')}/up",
+    expires_at: 1.hour.from_now.to_fs(:long)
+  }
+)
+
+puts "Delivery ID: #{delivery.id}"
+puts "Delivery status: #{delivery.status}"
+puts "Resend message ID: #{delivery.provider_message_id || "not returned"}"
+
+if delivery.failed?
+  warn "Resend error: #{delivery.error_message}"
+  exit 1
+end

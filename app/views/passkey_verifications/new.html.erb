@@ -1,0 +1,15 @@
+<% content_for :title, "Verify passkey · IDSW Talks" %>
+
+<main class="page-shell narrow-shell">
+  <section class="panel" data-controller="passkey" data-passkey-mode-value="get" data-passkey-options-url-value="<%= options_passkey_verification_path(operation: @operation) %>" data-passkey-verify-url-value="<%= passkey_verification_path(operation: @operation) %>" data-passkey-return-to-value="<%= @return_to %>">
+    <p class="eyebrow">Privileged access</p>
+    <h1>Verify your passkey</h1>
+    <% if current_user.passkey_credentials.any? %>
+      <p>Use a saved passkey, device biometric, PIN, or security key to open privileged tools for this session.</p>
+      <button type="button" class="button" data-action="passkey#start" data-passkey-target="button">Verify passkey</button>
+    <% else %>
+      <p>No passkey is enrolled for <strong><%= current_user.email %></strong>. Ask an operator to issue a short-lived bootstrap enrollment link from the Rails console.</p>
+    <% end %>
+    <p data-passkey-target="status" role="status" aria-live="polite"></p>
+  </section>
+</main>

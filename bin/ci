@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+require "tmpdir"
+
+# Use new, synthetic test data for each run. Keep it and browser evidence on failure.
+ENV["RAILS_ENV"] = "test"
+ENV["CI"] = "true"
+ENV["IDSW_CI_ROOT"] = Dir.mktmpdir("idsw-talk-ci-")
+ENV["TMPDIR"] = ENV.fetch("IDSW_CI_ROOT")
+ENV["RUBOCOP_CACHE_ROOT"] = File.join(ENV.fetch("IDSW_CI_ROOT"), "rubocop")
+ENV["BUNDLE_FROZEN"] = "true"
+ENV["PARALLEL_WORKERS"] ||= "2"
+ENV["EMAIL_DELIVERY_MODE"] = "simulate"
+%w[DATABASE_URL PRIMARY_DATABASE_URL AUDIT_DATABASE_URL RESEND_API_KEY RESEND_RECEIVING_API_KEY RESEND_WEBHOOK_SECRET VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT ORGANIZER_EMAIL].each { |key| ENV.delete(key) }
+puts "CI files (retained): #{ENV.fetch('IDSW_CI_ROOT')}"
+
+require_relative "../config/boot"
+require "active_support/continuous_integration"
+
+CI = ActiveSupport::ContinuousIntegration
+require_relative "../config/ci.rb"

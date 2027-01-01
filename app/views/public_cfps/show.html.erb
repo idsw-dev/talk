@@ -1,0 +1,105 @@
+<% page_title(@conference.name) %>
+
+<section class="band dark hero">
+  <div class="shell">
+    <p class="eyebrow">Call for proposals</p>
+    <h1><%= @cfp_setting&.public_title.presence || @conference.name %></h1>
+    <div class="lead markdown hero-copy"><%= render_markdown(@cfp_setting&.public_intro.presence || @conference.description) %></div>
+    <div class="meta-row">
+      <% if @conference.starts_on || @conference.ends_on %>
+        <span><%= [@conference.starts_on, @conference.ends_on].compact.map { |date| l(date, format: :long) }.join(" - ") %></span>
+      <% end %>
+      <% if @conference.location_name.present? %><span><%= @conference.location_name %></span><% end %>
+      <% if @cfp_setting&.closes_at.present? %><span>CFP closes <%= l(@cfp_setting.closes_at, format: :long) %></span><% end %>
+      <span class="submission-count"><%= pluralize(@submitted_proposal_count, "proposal") %> submitted</span>
+    </div>
+    <% if @cfp_status_message.present? %>
+      <p class="<%= organizer? ? "operator-warning" : "status-note" %>"><%= @cfp_status_message %></p>
+    <% end %>
+    <%= render "submission_cta", desktop: true, show_sign_in: true %>
+  </div>
+</section>
+
+<%= render "shared/pwa_install" %>
+
+<section class="band">
+  <div class="shell">
+    <div class="cfp-about-layout">
+      <div>
+        <p class="eyebrow">About</p>
+        <h2>What speakers need to know</h2>
+      </div>
+      <div class="muted markdown"><%= render_markdown(@cfp_setting&.eligibility_notes.presence || "Submit practical, thoughtful sessions for the IDSW community. Speaker identity is kept away from reviewer-facing proposal content before shortlist.") %></div>
+    </div>
+
+    <div class="grid three">
+      <article class="panel">
+        <h3>Tracks</h3>
+        <div class="pill-row">
+          <% @tracks.each do |track| %><span class="pill"><%= track.name %></span><% end %>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>Formats</h3>
+        <div class="pill-row">
+          <% @formats.each do |format| %><span class="pill"><%= format.display_name %></span><% end %>
+        </div>
+      </article>
+      <article class="panel">
+        <h3>Audience Levels</h3>
+        <div class="pill-row">
+          <% @levels.each do |level| %><span class="pill"><%= level.name %></span><% end %>
+        </div>
+      </article>
+    </div>
+    <%= render "submission_cta", variant: "blue" %>
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="shell">
+    <p class="eyebrow">Review process</p>
+    <h2>Blind review first, speaker context later.</h2>
+    <div class="lead markdown cfp-review-copy"><%= render_markdown(@cfp_setting&.review_process_notes.presence || "Reviewers evaluate proposal content before speaker identity is revealed. Organizers use speaker profile context after shortlist for final communication and program balance.") %></div>
+    <%= render "submission_cta" %>
+  </div>
+</section>
+
+<section class="band submission-momentum" aria-labelledby="submission-momentum-title">
+  <div class="shell">
+    <h2 id="submission-momentum-title">Submissions by Day</h2>
+
+    <div class="submission-chart-card">
+      <div class="submission-chart-layout">
+        <div class="submission-chart-y-title" aria-hidden="true">Submissions</div>
+        <div class="submission-chart-y-scale" aria-hidden="true">
+          <span><%= @submission_chart[:maximum] %></span>
+          <span><%= (@submission_chart[:maximum] / 2.0).ceil if @submission_chart[:maximum] >= 2 %></span>
+          <span>0</span>
+        </div>
+        <div class="submission-chart-scroll" tabindex="0" aria-label="Scrollable submissions chart">
+          <div class="submission-chart" style="--chart-days: <%= @submission_chart[:days].length %>; min-width: <%= [@submission_chart[:days].length * 12, 640].max %>px">
+            <div class="submission-chart-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="submission-chart-bars">
+              <% @submission_chart[:days].each do |day| %>
+                <% height = day[:count].zero? ? 3 : [((day[:count].to_f / @submission_chart[:maximum]) * 100).round, 12].max %>
+                <span
+                  class="submission-chart-bar<%= " has-submissions" if day[:count].positive? %>"
+                  style="--bar-height: <%= height %>%"
+                  role="img"
+                  aria-label="<%= l(day[:date], format: :long) %>: <%= pluralize(day[:count], "proposal") %>"
+                  title="<%= l(day[:date], format: :long) %> · <%= pluralize(day[:count], "proposal") %>">
+                </span>
+              <% end %>
+            </div>
+            <div class="submission-chart-axis" aria-hidden="true">
+              <span><%= l(@submission_chart[:days].first[:date], format: "%b %-d") %></span>
+              <span><%= l(@submission_chart[:days].last[:date], format: "%b %-d") %></span>
+            </div>
+            <div class="submission-chart-x-title" aria-hidden="true">Date</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,62 @@
+<% page_title("Speaker Dashboard") %>
+
+<section class="band">
+  <div class="shell">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Speaker workspace</p>
+        <h1>Your proposals</h1>
+      </div>
+      <div class="button-row">
+        <%= link_to "Edit profile", edit_speaker_profile_path, class: "button blue" %>
+        <% if current_conference&.cfp_open? %>
+          <%= link_to "New proposal", new_speaker_proposal_path, class: "button blue" %>
+        <% end %>
+      </div>
+    </div>
+
+    <article class="panel submission-finality" aria-labelledby="submission-finality-title">
+      <h3 id="submission-finality-title">Submitted proposals are final</h3>
+      <p class="muted">Retracting a proposal cancels its submission and returns it to draft. It leaves the review queue and must be submitted again before the deadline to be considered.</p>
+    </article>
+
+    <% unless @speaker_profile.complete_for_submission? %>
+      <article class="panel">
+        <h3>Profile needed before final submission</h3>
+        <p class="muted">You can draft now, but final submission requires: <%= @speaker_profile.missing_submission_fields.to_sentence %>.</p>
+      </article>
+    <% end %>
+
+    <div class="grid">
+      <% if @proposals.any? %>
+        <% @proposals.each do |proposal| %>
+          <article class="panel list-row proposal-list-row">
+            <div>
+              <h3><% if proposal.decided? %><%= link_to proposal.title, preview_speaker_proposal_path(proposal) %><% else %><%= proposal.title %><% end %></h3>
+              <p class="muted"><%= proposal.track&.name || "No track yet" %> / <%= proposal.session_format&.name || "No format yet" %> / Last saved <%= time_ago_in_words(proposal.updated_at) %> ago</p>
+              <div class="pill-row"><span class="pill"><%= proposal.status %></span>
+              </div>
+              <%= render "speaker/proposals/invitation_status", proposal: proposal %>
+            </div>
+            <div class="button-row">
+              <% if proposal.editable_by_speaker? && !current_conference.cfp_closed? %><%= link_to "Edit", edit_speaker_proposal_path(proposal), class: "button blue" %><% end %>
+              <% unless proposal.decided? %><%= link_to "Preview", preview_speaker_proposal_path(proposal), class: "button blue" %><% end %>
+              <% if proposal.retractable_to_edit? %><%= button_to "Retract to Edit", retract_speaker_proposal_path(proposal), method: :patch, class: "button danger", data: { turbo_confirm: "Retracting cancels this submission. It will return to draft and leave the review queue. Continue?" } %><% elsif proposal.author_state == "under_review" %><span class="hint">Under review — editing locked</span><% end %>
+              <% if proposal.deletable_by_speaker? %><%= button_to "Delete", speaker_proposal_path(proposal), method: :delete, class: "button danger", data: { turbo_confirm: "Delete this draft proposal? This cannot be undone." } %><% end %>
+            </div>
+          </article>
+        <% end %>
+      <% else %>
+        <div class="empty">
+          <h3>No proposals yet</h3>
+          <% if current_conference&.cfp_open? %>
+            <p>Create a draft when you are ready. You can save incomplete work and submit after your proposal and speaker profile are complete.</p>
+            <%= link_to "New proposal", new_speaker_proposal_path, class: "button blue" %>
+          <% else %>
+            <p>The CFP is not open for new proposals right now.</p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>
