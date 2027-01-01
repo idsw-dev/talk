@@ -4,7 +4,7 @@ ruby "~> 4.0.10"
 
 # Keep default gems above the vendor security fixes under Bundler.
 gem "zlib", "~> 3.2.3", require: false
-gem "resolv", "~> 0.7.2", require: false
+gem "resolv", "~> 0.8.3", require: false
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.3"
