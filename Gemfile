@@ -23,7 +23,7 @@ gem "stimulus-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 # Render organizer-authored CFP copy as CommonMark.
-gem "commonmarker", "~> 2.9"
+gem "commonmarker", "~> 3.1"
 
 # Verify account passkeys for privileged session elevation.
 gem "webauthn", "~> 3.4"
